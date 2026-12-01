@@ -21,7 +21,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
-COPY app.py build.py config.py classify.py tiles.py pipeline.py extensions.py ./
+COPY app.py build.py config.py classify.py tiles.py pipeline.py extensions.py models.py auth.py ./
 COPY static ./static
 COPY probability.png ./
 
