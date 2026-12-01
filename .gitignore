@@ -17,6 +17,7 @@ dist-info/
 *.egg-info/
 .installed.cfg
 *.egg
+.env
 
 # Virtual environment
 .venv/

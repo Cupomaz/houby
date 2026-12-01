@@ -118,13 +118,31 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 ### Správa databáze (Flask-Migrate)
 
-Pro správu schématu databáze se používá Flask-Migrate. V současnosti nejsou definovány žádné modely, takže `upgrade` je neaktivní, ale připravený pro budoucí fáze.
+Pro správu schématu databáze se používá Flask-Migrate. Po Phase 1 obsahuje schéma tabulku `user` (účty).
 
 ```bash
 export FLASK_APP=app.py
 export SECRET_KEY="..."
 flask db upgrade
 ```
+
+### Účty a přihlášení (Phase 1)
+
+Aplikace nabízí registraci, přihlášení a odhlášení přes JSON API. Všechny chybové hlášky jsou v češtině.
+
+| Endpoint | Metoda | Popis | Limitace |
+|----------|--------|-------|----------|
+| `GET /api/me` | GET | Vrátí aktuálního uživatele (nebo `null`) plus CSRF token | – |
+| `POST /api/auth/register` | POST | Registrace nového účtu (`email`, `password`) | 3/min na IP |
+| `POST /api/auth/login` | POST | Přihlášení (`email`, `password`) | 5/min na IP + 3/min na e-mail |
+| `POST /api/auth/logout` | POST | Odhlášení | – |
+
+Pravidla:
+* E-mail se před uložením ořezá a převede na malá písmena.
+* Heslo musí mít alespoň 10 znaků.
+* Pro neexistující e-mail i špatné heslo vrací přihlášení stejnou chybu (`Neplatný e-mail nebo heslo.`), aby neumožňoval enumeraci uživatelů.
+* CSRF token se bere z `GET /api/me` a posílá v hlavičce `X-CSRFToken` u všech mutujících požadavků.
+* Neautorizované volání API vrací JSON 401 v češtině.
 
 Aplikace poběží na `http://127.0.0.1:5000/`.
 

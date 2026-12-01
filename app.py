@@ -11,6 +11,8 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 import build as build_mod
 import extensions as ext
+import models  # noqa: F401  (ensures User model is registered with SQLAlchemy)
+import auth
 
 app = Flask(__name__, static_folder="static", template_folder="static")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -52,6 +54,12 @@ app.wsgi_app = ProxyFix(
 
 # Inicializace Flask rozšíření (db, migrate, login, csrf, limiter).
 ext.init_extensions(app)
+
+# Flask-Locker: sessions chráněny před unesením cookie (strong).
+ext.login_manager.session_protection = "strong"
+
+# Registrace auth modrého tisku.
+app.register_blueprint(auth.auth_bp)
 
 STALE_SECONDS = 24 * 3600  # rebuild if data older than 24h
 
