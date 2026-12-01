@@ -94,10 +94,37 @@ Sestavený obraz je automaticky publikován do [GitHub Container Registry](https
 
 ```bash
 docker pull ghcr.io/cupomaz/houby:latest
-docker run -p 5000:5000 -v houby_data:/app/data ghcr.io/cupomaz/houby:latest
+docker run -p 5000:5000 -v houby_data:/app/data -v houby_instance:/app/instance ghcr.io/cupomaz/houby:latest
 ```
 
-Volume `houby_data:/app/data` zajistí, že vygenerované GeoJSON soubory a mezipaměť dlaždic přetrvají i po restartu kontejneru.
+Dva trvalé svazky (volumes):
+
+* `houby_data:/app/data` – vygenerované GeoJSON soubory a mezipaměť dlaždic.
+* `houby_instance:/app/instance` – databáze aplikace (SQLite) a později uživatelské uploady.
+
+#### Požadované proměnné prostředí
+
+| Proměnná | Význam | Příklad |
+|----------|--------|---------|
+| `SECRET_KEY` | **Povinný.** Tajný klíč pro šifrování session a CSRF. Bez něj aplikace neodstartuje. | `docker run -e SECRET_KEY="..."` |
+| `DATABASE_URL` | Adresa databáze (volitelné). Výchozí: SQLite soubor `instance/houby.sqlite`. | `postgresql://user:pass@db/houby` |
+| `SESSION_COOKIE_SECURE` | `true` zapne Secure flag na session cookie (pouze přes HTTPS). Výchozí: `false`. | `true` |
+
+Generujte `SECRET_KEY` například takto:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+### Správa databáze (Flask-Migrate)
+
+Pro správu schématu databáze se používá Flask-Migrate. V současnosti nejsou definovány žádné modely, takže `upgrade` je neaktivní, ale připravený pro budoucí fáze.
+
+```bash
+export FLASK_APP=app.py
+export SECRET_KEY="..."
+flask db upgrade
+```
 
 Aplikace poběží na `http://127.0.0.1:5000/`.
 

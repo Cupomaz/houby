@@ -15,3 +15,6 @@ Thumbs.db
 # Generated data is created at runtime inside the container; keep a persistent
 # volume instead of copying host data in.
 data/
+
+# Instance folder (SQLite databáze a později uploady) drží se v samostatném volume.
+instance/

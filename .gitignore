@@ -25,6 +25,9 @@ ENV/
 
 # Generated data (rebuilt by build.py)
 data/
+
+# Instance folder: SQLite databáze a později nahrávané soubory (drží se v volume).
+instance/
 *.npy
 
 # Logs
