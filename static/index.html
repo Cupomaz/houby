@@ -37,9 +37,37 @@
     <div><span class="swatch" style="background:#86cb66"></span> 2. nejvyšší (třída 3)</div>
   </div>
   <p class="hint">Klikněte na houbu v seznamu. Na mapě se zobrazí plochy lesního vĕku, ke kterému houba patří. Kliknutím na „Zpět“ se seznam vrátí a vrstva zmizí.</p>
+
+  <!-- Účet: přihlášení / registrace / odhlášení -->
+  <div id="authSection" class="auth-section">
+    <h3>Účet</h3>
+    <div id="authFormContainer">
+      <form id="loginForm" class="auth-form">
+        <label for="loginEmail">E-mail</label>
+        <input type="email" id="loginEmail" placeholder="e-mail" required autocomplete="email" />
+        <label for="loginPassword">Heslo (min. 10 znaků)</label>
+        <input type="password" id="loginPassword" placeholder="heslo" required autocomplete="current-password" />
+        <button type="submit" id="loginBtn">Přihlásit se</button>
+      </form>
+
+      <form id="registerForm" class="auth-form" style="display: none;">
+        <label for="registerEmail">E-mail</label>
+        <input type="email" id="registerEmail" placeholder="e-mail" required autocomplete="email" />
+        <label for="registerPassword">Heslo (min. 10 znaků)</label>
+        <input type="password" id="registerPassword" placeholder="heslo" required autocomplete="new-password" />
+        <button type="submit" id="registerBtn">Vytvořit účet</button>
+      </form>
+
+      <button type="button" id="toggleAuthBtn">Vytvořit nový účet</button>
+      <button type="button" id="logoutBtn" style="display: none;">Odhlásit se</button>
+    </div>
+    <div id="authMessage" class="auth-message"></div>
+    <div id="userDisplay" class="user-display"></div>
+  </div>
 </nav>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/auth.js"></script>
 </body>
 </html>
