@@ -5,16 +5,16 @@
 let csrfToken = null;
 let currentUser = null;
 
-const $ = (id) => document.getElementById(id);
+const el = (id) => document.getElementById(id);
 
-const loginForm = $("loginForm");
-const registerForm = $("registerForm");
-const toggleAuthBtn = $("toggleAuthBtn");
-const logoutBtn = $("logoutBtn");
-const authMessage = $("authMessage");
-const userDisplay = $("userDisplay");
-const loginBtn = $("loginBtn");
-const registerBtn = $("registerBtn");
+const loginForm = el("loginForm");
+const registerForm = el("registerForm");
+const toggleAuthBtn = el("toggleAuthBtn");
+const logoutBtn = el("logoutBtn");
+const authMessage = el("authMessage");
+const userDisplay = el("userDisplay");
+const loginBtn = el("loginBtn");
+const registerBtn = el("registerBtn");
 
 function showMessage(text, kind = "error") {
   authMessage.textContent = text;
@@ -105,8 +105,8 @@ async function apiRequest(path, options = {}) {
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   clearMessage();
-  const email = $("loginEmail").value.trim().toLowerCase();
-  const password = $("loginPassword").value;
+  const email = el("loginEmail").value.trim().toLowerCase();
+  const password = el("loginPassword").value;
   setLoading(loginBtn, true);
 
   try {
@@ -128,8 +128,8 @@ loginForm.addEventListener("submit", async (e) => {
 registerForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   clearMessage();
-  const email = $("registerEmail").value.trim().toLowerCase();
-  const password = $("registerPassword").value;
+  const email = el("registerEmail").value.trim().toLowerCase();
+  const password = el("registerPassword").value;
   setLoading(registerBtn, true);
 
   try {
