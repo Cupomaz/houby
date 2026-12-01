@@ -5,3 +5,9 @@ rasterio==1.5.2
 pyproj==3.8.0
 shapely==2.2.0
 numpy==2.5.4
+# Persistence layer (Flask ecosystem, Phase 0 foundation)
+flask-sqlalchemy==3.1.1
+flask-migrate==4.0.5
+flask-login==0.6.3
+flask-wtf==1.2.1
+flask-limiter==3.6.0
