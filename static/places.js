@@ -11,6 +11,7 @@ const placeDetailView = el("placeDetailView");
 const placesListEl = el("placesList");
 const placeDetailEl = el("placeDetail");
 const placeBackBtn = el("placeBackToList");
+const placesBackBtn = el("placesBackBtn");
 const placeEditBtn = el("placeEditBtn");
 const placeDeleteBtn = el("placeDeleteBtn");
 const placeEditForm = el("placeEditForm");
