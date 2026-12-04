@@ -25,9 +25,7 @@ const placesRefreshBtn = el("placesRefreshBtn");
 const placesCount = el("placesCount");
 const placesEmpty = el("placesEmpty");
 
-// Existing views from app.js
-const listView = el("mushroomListView");
-const detailView = el("mushroomDetailView");
+// Existing views from app.js (listView, detailView already declared there)
 
 
 function showPlaceMessage(elId, text, kind = "error") {
