@@ -84,6 +84,16 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
 }
 .back-btn:hover { background: #143c26; }
 
+.back-btn:hover { background: #143c26; }
+
+/* Places section */
+.place-card { position: relative; }
+.place-card-coords { font-size: 11px; color: #666; margin-top: 2px; }
+.place-card-species { font-size: 11px; color: #1a4a2f; margin-top: 2px; }
+
+#placeDeleteBtn { background: #b00020; color: #fff; border: none; }
+#placeDeleteBtn:hover { background: #8a0018; }
+
 /* Auth section (účet) */
 .auth-section { margin-top: 14px; padding-top: 10px; border-top: 1px solid #cddfe4; }
 .auth-section h3 { margin: 0 0 8px 0; font-size: 15px; color: #1a4a2f; }

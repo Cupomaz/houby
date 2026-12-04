@@ -73,6 +73,12 @@ function updateUI() {
     logoutBtn.style.display = "none";
     userDisplay.textContent = "";
   }
+
+  // Moje místa tlačítko je viditelné pouze pro přihlášené uživatele.
+  const placesToggle = el("placesToggleBtn");
+  if (placesToggle) {
+    placesToggle.style.display = loggedIn ? "inline-block" : "none";
+  }
 }
 
 // Fetch wrapper: sends X-CSRFToken on mutating requests, handles JSON errors.
