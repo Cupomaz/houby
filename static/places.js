@@ -266,6 +266,12 @@ placeBackBtn.addEventListener("click", () => {
   selectedPlaceId = null;
 });
 
+placesBackBtn.addEventListener("click", () => {
+  clearViews();
+  listView.style.display = "block";
+  selectedPlaceId = null;
+});
+
 placeEditBtn.addEventListener("click", () => {
   placeEditBtn.style.display = "none";
   placeDeleteBtn.style.display = "none";

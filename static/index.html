@@ -42,33 +42,33 @@
   <!-- Moje místa: seznam a detail uložených míst -->
   <div id="placesListView" class="mush-view" style="display:none;">
     <button type="button" id="placesBackToList" class="back-btn">← Zpět na seznam hub</button>
-    <div class="places-toolbar" style="margin-bottom:8px; display:flex; gap:6px; align-items:center;">
-      <button type="button" id="placesRefreshBtn" style="padding:4px 8px; font-size:12px;">Obnovit</button>
-      <p id="placesCount" class="hint" style="margin:0; font-size:12px;"></p>
+    <div class="places-toolbar">
+      <button type="button" id="placesRefreshBtn" class="place-btn">Obnovit</button>
+      <p id="placesCount" class="places-count"></p>
     </div>
     <div id="placesList"></div>
-    <p id="placesEmpty" class="hint" style="display:none;">Nemáte uložená žádná místa. Klikněte na mapu pro uložení nového místa.</p>
+    <p id="placesEmpty" class="hint places-empty">Nemáte uložená žádná místa. Klikněte na mapu pro uložení nového místa.</p>
   </div>
 
   <div id="placeDetailView" class="mush-view" style="display:none;">
     <button type="button" id="placeBackToList" class="back-btn">← Zpět na seznam míst</button>
     <div id="placeDetail"></div>
-    <div style="margin-top:8px; display:flex; gap:6px;">
-      <button type="button" id="placeEditBtn">Upravit</button>
-      <button type="button" id="placeDeleteBtn" style="background:#b00020; border-color:#b00020;">Smazat</button>
+    <div class="place-actions">
+      <button type="button" id="placeEditBtn" class="place-btn">Upravit</button>
+      <button type="button" id="placeDeleteBtn" class="place-btn place-delete">Smazat</button>
     </div>
-    <div id="placeEditForm" style="display:none; margin-top:8px;">
+    <div id="placeEditForm" class="place-edit-form">
       <label for="placeEditName">Název</label>
       <input type="text" id="placeEditName" placeholder="Název místa" maxlength="100" />
       <label for="placeEditNote">Poznámka</label>
       <textarea id="placeEditNote" placeholder="Soukromá poznámka" maxlength="1000" rows="3"></textarea>
       <label for="placeEditSpecies">Druh huby</label>
       <select id="placeEditSpecies"><option value="">— nevybrán —</option></select>
-      <div style="margin-top:6px; display:flex; gap:6px;">
-        <button type="button" id="placeEditSaveBtn">Uložit</button>
-        <button type="button" id="placeEditCancelBtn">Zrušit</button>
+      <div class="place-edit-actions">
+        <button type="button" id="placeEditSaveBtn" class="place-btn">Uložit</button>
+        <button type="button" id="placeEditCancelBtn" class="place-btn">Zrušit</button>
       </div>
-      <p id="placeEditMessage" class="hint" style="margin:0;"></p>
+      <p id="placeEditMessage" class="hint place-edit-message"></p>
     </div>
   </div>
 

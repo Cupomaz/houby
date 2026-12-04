@@ -84,15 +84,21 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
 }
 .back-btn:hover { background: #143c26; }
 
-.back-btn:hover { background: #143c26; }
-
 /* Places section */
 .place-card { position: relative; }
 .place-card-coords { font-size: 11px; color: #666; margin-top: 2px; }
 .place-card-species { font-size: 11px; color: #1a4a2f; margin-top: 2px; }
 
-#placeDeleteBtn { background: #b00020; color: #fff; border: none; }
-#placeDeleteBtn:hover { background: #8a0018; }
+.places-toolbar { margin-bottom: 8px; display: flex; gap: 6px; align-items: center; }
+.place-btn { padding: 4px 8px; font-size: 12px; border: 1px solid #cddfe4; border-radius: 4px; background: #fff; cursor: pointer; }
+.place-btn:hover { background: #eef6f0; }
+.place-btn.place-delete { background: #b00020; color: #fff; border-color: #b00020; }
+.place-btn.place-delete:hover { background: #8a0018; }
+.place-actions { margin-top: 8px; display: flex; gap: 6px; }
+.place-edit-form { display: none; margin-top: 8px; }
+.place-edit-actions { margin-top: 6px; display: flex; gap: 6px; }
+.places-count { margin: 0; font-size: 12px; }
+.places-empty { display: none; }
 
 /* Auth section (účet) */
 .auth-section { margin-top: 14px; padding-top: 10px; border-top: 1px solid #cddfe4; }

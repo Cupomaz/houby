@@ -48,11 +48,59 @@ function styleFor(feature) {
 function onEachFeature(feature, layer) {
   const p = feature.properties || {};
   const label = p.mushLabel || p.mushClass;
+  const center = layer.getBounds ? layer.getBounds().getCenter() : null;
+
   layer.bindPopup(
-    `<strong>${p.ageLabel || "lesní vĕk"}</strong><br>` +
-    `Výskyt hub: <strong>${label}</strong>`,
+    `<strong>${escapeHtml(p.ageLabel || "lesní vĕk")}</strong><br>` +
+    `Výskyt hub: <strong>${escapeHtml(label)}</strong>`,
     { direction: "auto" }
   );
+
+  // Add "Uložit místo" button when user is logged in
+  layer.on("popupopen", () => {
+    const container = layer.getPopup().getElement();
+    if (!container || container.querySelector(".save-place-btn")) return;
+
+    if (currentUser && center) {
+      const saveBtn = document.createElement("button");
+      saveBtn.type = "button";
+      saveBtn.textContent = "Uložit místo";
+      saveBtn.className = "save-place-btn";
+      saveBtn.style.cssText =
+        "margin-top:6px; padding:4px 8px; font-size:12px; " +
+        "background:#1a4a2f; color:#fff; border:none; border-radius:4px; " +
+        "cursor:pointer; width:100%;";
+      saveBtn.onclick = (e) => {
+        e.stopPropagation();
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Ukládání…";
+        apiRequest("/api/places", {
+          method: "POST",
+          body: JSON.stringify({
+            name: `Místo ${center.lat.toFixed(4)}, ${center.lng.toFixed(4)}`,
+            lat: center.lat,
+            lon: center.lng,
+          }),
+        })
+          .then(() => {
+            layer.closePopup();
+          })
+          .catch((err) => {
+            saveBtn.disabled = false;
+            saveBtn.textContent = "Uložit místo";
+            const existingErr = container.querySelector(".save-error");
+            if (existingErr) existingErr.remove();
+            const errDiv = document.createElement("div");
+            errDiv.className = "save-error";
+            errDiv.textContent = err.message || "Uložení se nezdařilo.";
+            errDiv.style.cssText =
+              "color:#b00020; font-size:11px; margin-top:4px;";
+            container.appendChild(errDiv);
+          });
+      };
+      container.appendChild(saveBtn);
+    }
+  });
 }
 
 function setOpacity(v) {
