@@ -2,12 +2,14 @@
 
 All endpoints require login and enforce ownership (no IDOR).
 """
+from datetime import datetime, timezone
+
 from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
 
 from extensions import db, limiter
-from models import Place, VALID_SPECIES, PLACE_LIMIT_PER_USER, \
-    MUSH_WEST, MUSH_SOUTH, MUSH_EAST, MUSH_NORTH
+from models import Place, HarvestEntry, VALID_SPECIES, PLACE_LIMIT_PER_USER, \
+    HARVEST_ENTRY_LIMIT_PER_PLACE, MUSH_WEST, MUSH_SOUTH, MUSH_EAST, MUSH_NORTH
 
 places_bp = Blueprint("places", __name__)
 
@@ -133,5 +135,150 @@ def delete_place(place_id):
         return _place_not_found()
 
     db.session.delete(place)
+    db.session.commit()
+    return jsonify({"status": "smazáno"})
+
+
+def _place_or_404(place_id):
+    """Return the place owned by the current user, or a 404 that does not
+    reveal whether the place exists (no IDOR)."""
+    place = Place.query.filter_by(id=place_id, owner_id=current_user.id).first()
+    if not place:
+        return None, _place_not_found()
+    return place, None
+
+
+def _entry_or_404(place, entry_id):
+    """Return the harvest entry belonging to the place, or a 404."""
+    entry = HarvestEntry.query.filter_by(id=entry_id, place_id=place.id).first()
+    if not entry:
+        return None, (jsonify({"error": "Záznam o sklizni nebyl nalezen."}), 404)
+    return entry, None
+
+
+def _parse_date(value):
+    """Parse an ISO date string into a date, or return None if invalid."""
+    if not value:
+        return None
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        return None
+
+
+@places_bp.get("/api/places/<int:place_id>/harvest")
+@login_required
+def list_harvest_entries(place_id):
+    """List harvest entries for a place (newest first). Ownership enforced."""
+    place, err = _place_or_404(place_id)
+    if err:
+        return err
+    entries = (
+        place.harvest_entries.order_by(HarvestEntry.entry_date.desc())
+        .all()
+    )
+    return jsonify({"entries": [e.to_dict() for e in entries]})
+
+
+@places_bp.post("/api/places/<int:place_id>/harvest")
+@login_required
+@limiter.limit("10/minute")
+def create_harvest_entry(place_id):
+    """Create a harvest entry for a place. Ownership and per-place limit enforced."""
+    place, err = _place_or_404(place_id)
+    if err:
+        return err
+
+    entry_count = place.harvest_entries.count()
+    if entry_count >= HARVEST_ENTRY_LIMIT_PER_PLACE:
+        return jsonify({
+            "error": f"Dosáhli jste limitu {HARVEST_ENTRY_LIMIT_PER_PLACE} záznamů o sklizni pro toto místo."
+        }), 400
+
+    data = request.get_json(silent=True) or {}
+    entry_date = _parse_date(data.get("date"))
+    rating = data.get("rating")
+    note = data.get("note") or None
+
+    if entry_date is None:
+        return jsonify({"error": "Datum je povinné a musí být ve formátu RRRR-MM-DD."}), 400
+    today = datetime.now(timezone.utc).date()
+    if entry_date > today:
+        return jsonify({"error": "Datum nemůže být v budoucnosti."}), 400
+    try:
+        rating = int(rating)
+    except (TypeError, ValueError):
+        rating = None
+    if rating is None or not (1 <= rating <= 5):
+        return jsonify({"error": "Hodnocení musí být v rozmezí 1 až 5."}), 400
+    if note is not None and len(note) > 500:
+        return jsonify({"error": "Poznámka může mít maximálně 500 znaků."}), 400
+
+    entry = HarvestEntry(
+        place_id=place.id,
+        entry_date=entry_date,
+        rating=rating,
+        note=note,
+    )
+    db.session.add(entry)
+    db.session.commit()
+    return jsonify({"entry": entry.to_dict()}), 201
+
+
+@places_bp.patch("/api/places/<int:place_id>/harvest/<int:entry_id>")
+@login_required
+@limiter.limit("10/minute")
+def edit_harvest_entry(place_id, entry_id):
+    """Edit a harvest entry (date, rating, note). Ownership enforced via place."""
+    place, err = _place_or_404(place_id)
+    if err:
+        return err
+    entry, err = _entry_or_404(place, entry_id)
+    if err:
+        return err
+
+    data = request.get_json(silent=True) or {}
+
+    if "date" in data:
+        entry_date = _parse_date(data.get("date"))
+        if entry_date is None:
+            return jsonify({"error": "Datum je povinné a musí být ve formátu RRRR-MM-DD."}), 400
+        today = datetime.now(timezone.utc).date()
+        if entry_date > today:
+            return jsonify({"error": "Datum nemůže být v budoucnosti."}), 400
+        entry.entry_date = entry_date
+
+    if "rating" in data:
+        try:
+            rating = int(data.get("rating"))
+        except (TypeError, ValueError):
+            rating = None
+        if rating is None or not (1 <= rating <= 5):
+            return jsonify({"error": "Hodnocení musí být v rozmezí 1 až 5."}), 400
+        entry.rating = rating
+
+    if "note" in data:
+        note = data.get("note") or None
+        if note is not None and len(note) > 500:
+            return jsonify({"error": "Poznámka může mít maximálně 500 znaků."}), 400
+        entry.note = note
+
+    db.session.commit()
+    return jsonify({"entry": entry.to_dict()})
+
+
+@places_bp.delete("/api/places/<int:place_id>/harvest/<int:entry_id>")
+@login_required
+@limiter.limit("10/minute")
+def delete_harvest_entry(place_id, entry_id):
+    """Delete a harvest entry. Ownership enforced via place."""
+    place, err = _place_or_404(place_id)
+    if err:
+        return err
+    entry, err = _entry_or_404(place, entry_id)
+    if err:
+        return err
+
+    db.session.delete(entry)
     db.session.commit()
     return jsonify({"status": "smazáno"})
