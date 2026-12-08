@@ -72,6 +72,7 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
 .back-btn {
   display: inline-flex;
   align-items: center;
+  align-items: center;
   gap: 6px;
   padding: 6px 10px;
   font-size: 13px;
@@ -82,3 +83,37 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
   cursor: pointer;
 }
 .back-btn:hover { background: #143c26; }
+
+/* Places section */
+.place-card { position: relative; }
+.place-card-coords { font-size: 11px; color: #666; margin-top: 2px; }
+.place-card-species { font-size: 11px; color: #1a4a2f; margin-top: 2px; }
+
+.places-toolbar { margin-bottom: 8px; display: flex; gap: 6px; align-items: center; }
+.place-btn { padding: 4px 8px; font-size: 12px; border: 1px solid #cddfe4; border-radius: 4px; background: #fff; cursor: pointer; }
+.place-btn:hover { background: #eef6f0; }
+.place-btn.place-delete { background: #b00020; color: #fff; border-color: #b00020; }
+.place-btn.place-delete:hover { background: #8a0018; }
+.place-actions { margin-top: 8px; display: flex; gap: 6px; }
+.place-edit-form { display: none; margin-top: 8px; }
+.place-edit-actions { margin-top: 6px; display: flex; gap: 6px; }
+.places-count { margin: 0; font-size: 12px; }
+.places-empty { display: none; }
+
+/* Auth section (účet) */
+.auth-section { margin-top: 14px; padding-top: 10px; border-top: 1px solid #cddfe4; }
+.auth-section h3 { margin: 0 0 8px 0; font-size: 15px; color: #1a4a2f; }
+.auth-form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.auth-form label { font-size: 12px; color: #333; }
+.auth-form input { padding: 6px 8px; font-size: 13px; border: 1px solid #cddfe4; border-radius: 4px; width: 100%; }
+.auth-form button { padding: 6px 12px; font-size: 13px; background: #1a4a2f; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+.auth-form button:hover { background: #143c26; }
+.auth-form button:disabled { opacity: 0.6; cursor: not-allowed; }
+#toggleAuthBtn, #logoutBtn { padding: 6px 12px; font-size: 12px; border: 1px solid #cddfe4; border-radius: 4px; background: #fff; cursor: pointer; margin-right: 6px; }
+#toggleAuthBtn:hover, #logoutBtn:hover { background: #eef6f0; }
+#logoutBtn { background: #b00020; color: #fff; border-color: #b00020; }
+#logoutBtn:hover { background: #8a0018; }
+.auth-message { font-size: 12px; margin: 6px 0; }
+.auth-message.error { color: #b00020; }
+.auth-message.success { color: #1a4a2f; }
+.user-display { font-size: 12px; color: #1a4a2f; margin: 6px 0; font-weight: 600; }

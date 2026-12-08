@@ -118,7 +118,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 ### Správa databáze (Flask-Migrate)
 
-Pro správu schématu databáze se používá Flask-Migrate. V současnosti nejsou definovány žádné modely, takže `upgrade` je neaktivní, ale připravený pro budoucí fáze.
+Pro správu schématu databáze se používá Flask-Migrate. Po Phase 1 obsahuje schéma tabulku `user` (účty).
 
 ```bash
 export FLASK_APP=app.py
@@ -126,9 +126,52 @@ export SECRET_KEY="..."
 flask db upgrade
 ```
 
+### Účty a přihlášení (Phase 1)
+
+Aplikace nabízí registraci, přihlášení a odhlášení přes JSON API. Všechny chybové hlášky jsou v češtině.
+
+| Endpoint | Metoda | Popis | Limitace |
+|----------|--------|-------|----------|
+| `GET /api/me` | GET | Vrátí aktuálního uživatele (nebo `null`) plus CSRF token | – |
+| `POST /api/auth/register` | POST | Registrace nového účtu (`email`, `password`) | 3/min na IP |
+| `POST /api/auth/login` | POST | Přihlášení (`email`, `password`) | 5/min na IP + 3/min na e-mail |
+| `POST /api/auth/logout` | POST | Odhlášení | – |
+
+Pravidla:
+* E-mail se před uložením ořezá a převede na malá písmena.
+* Heslo musí mít alespoň 10 znaků.
+* Pro neexistující e-mail i špatné heslo vrací přihlášení stejnou chybu (`Neplatný e-mail nebo heslo.`), aby neumožňoval enumeraci uživatelů.
+* CSRF token se bere z `GET /api/me` a posílá v hlavičce `X-CSRFToken` u všech mutujících požadavků.
+* Neautorizované volání API vrací JSON 401 v češtině.
+
+### Uložená místa (Phase 2)
+
+Přihlášený uživatel může ukládat, zobrazovat, upravovat a mazat svá oblíbená místa na mapě. Každé místo patří svému vlastníkovi – cizí uživatel k němu nemá přístup.
+
+| Endpoint | Metoda | Popis | Limitace |
+|----------|--------|-------|----------|
+| `GET /api/places` | GET | Vrátí seznam míst přihlášeného uživatele | – |
+| `POST /api/places` | POST | Vytvoření nového místa (`name`, `lat`, `lon`, volitelně `species`, `private_note`) | 10/min na IP |
+| `PATCH /api/places/<id>` | PATCH | Úprava místa (`name`, `private_note`, `species`) | 10/min na IP |
+| `DELETE /api/places/<id>` | DELETE | Smazání místa | 10/min na IP |
+
+Pravidla:
+* Souřadnice devono být v rámci ČR: délka 12.04–19.12, šířka 48.40–51.06.
+* `species` musí být název houby ze `static/mushrooms.json` (nebo prázdný).
+* `name` max 100 znaků, `private_note` max 1000 znaků.
+* Limit 50 míst na uživatele.
+* Každé endpoint vyžaduje přihlášení a vynucuje vlastnictví – cizí uživatel dostane 404 (nezjišťuje se, zda místo existuje).
+* Neautorizované volání vrací JSON 401 v češtině.
+
+Ovládání v prohlížeči:
+* Po přihlášení se v panelu objeví tlačítko "Moje místa".
+* Kliknutím na mapu se otevře popup pro uložení nového místa (vyplňte název).
+* Uložená místa se zobrazí jako markery na mapě a v seznamu pod "Moje místa".
+* V detailu místa lze upravit název, poznámku a druh huby, nebo místo smazat.
+
 Aplikace poběží na `http://127.0.0.1:5000/`.
 
-### Ovládání v prohlížeči
+### Ovládání v prohlížeči (mapa hub)
 
 * V nabídce vlevo vyberte věkovou třídu lesa (např. "61-80 let"). Zobrazí se pouze plochy, kde současně platí nejvyšší nebo druhý nejvyšší výskyt hub.
 * Posuvník "Průhlednost vrstvy" mění neprůhlednost zobrazené vrstvy.

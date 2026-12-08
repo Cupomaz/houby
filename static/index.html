@@ -36,10 +36,73 @@
     <div><span class="swatch" style="background:#219b51"></span> nejvyšší (třída 4)</div>
     <div><span class="swatch" style="background:#86cb66"></span> 2. nejvyšší (třída 3)</div>
   </div>
+  <button type="button" id="placesToggleBtn" style="margin-top:8px; width:100%; padding:6px 12px; font-size:13px; background:#1a4a2f; color:#fff; border:none; border-radius:4px; cursor:pointer;">Moje místa</button>
   <p class="hint">Klikněte na houbu v seznamu. Na mapě se zobrazí plochy lesního vĕku, ke kterému houba patří. Kliknutím na „Zpět“ se seznam vrátí a vrstva zmizí.</p>
+
+  <!-- Moje místa: seznam a detail uložených míst -->
+  <div id="placesListView" class="mush-view" style="display:none;">
+    <button type="button" id="placesBackToList" class="back-btn">← Zpět na seznam hub</button>
+    <div class="places-toolbar">
+      <button type="button" id="placesRefreshBtn" class="place-btn">Obnovit</button>
+      <p id="placesCount" class="places-count"></p>
+    </div>
+    <div id="placesList"></div>
+    <p id="placesEmpty" class="hint places-empty">Nemáte uložená žádná místa. Klikněte na mapu pro uložení nového místa.</p>
+  </div>
+
+  <div id="placeDetailView" class="mush-view" style="display:none;">
+    <button type="button" id="placeBackToList" class="back-btn">← Zpět na seznam míst</button>
+    <div id="placeDetail"></div>
+    <div class="place-actions">
+      <button type="button" id="placeEditBtn" class="place-btn">Upravit</button>
+      <button type="button" id="placeDeleteBtn" class="place-btn place-delete">Smazat</button>
+    </div>
+    <div id="placeEditForm" class="place-edit-form">
+      <label for="placeEditName">Název</label>
+      <input type="text" id="placeEditName" placeholder="Název místa" maxlength="100" />
+      <label for="placeEditNote">Poznámka</label>
+      <textarea id="placeEditNote" placeholder="Soukromá poznámka" maxlength="1000" rows="3"></textarea>
+      <label for="placeEditSpecies">Druh huby</label>
+      <select id="placeEditSpecies"><option value="">— nevybrán —</option></select>
+      <div class="place-edit-actions">
+        <button type="button" id="placeEditSaveBtn" class="place-btn">Uložit</button>
+        <button type="button" id="placeEditCancelBtn" class="place-btn">Zrušit</button>
+      </div>
+      <p id="placeEditMessage" class="hint place-edit-message"></p>
+    </div>
+  </div>
+
+  <!-- Účet: přihlášení / registrace / odhlášení -->
+  <div id="authSection" class="auth-section">
+    <h3>Účet</h3>
+    <div id="authFormContainer">
+      <form id="loginForm" class="auth-form">
+        <label for="loginEmail">E-mail</label>
+        <input type="email" id="loginEmail" placeholder="e-mail" required autocomplete="email" />
+        <label for="loginPassword">Heslo (min. 10 znaků)</label>
+        <input type="password" id="loginPassword" placeholder="heslo" required autocomplete="current-password" />
+        <button type="submit" id="loginBtn">Přihlásit se</button>
+      </form>
+
+      <form id="registerForm" class="auth-form" style="display: none;">
+        <label for="registerEmail">E-mail</label>
+        <input type="email" id="registerEmail" placeholder="e-mail" required autocomplete="email" />
+        <label for="registerPassword">Heslo (min. 10 znaků)</label>
+        <input type="password" id="registerPassword" placeholder="heslo" required autocomplete="new-password" />
+        <button type="submit" id="registerBtn">Vytvořit účet</button>
+      </form>
+
+      <button type="button" id="toggleAuthBtn">Vytvořit nový účet</button>
+      <button type="button" id="logoutBtn" style="display: none;">Odhlásit se</button>
+    </div>
+    <div id="authMessage" class="auth-message"></div>
+    <div id="userDisplay" class="user-display"></div>
+  </div>
 </nav>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/auth.js"></script>
+<script src="/static/places.js"></script>
 </body>
 </html>

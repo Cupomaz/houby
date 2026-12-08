@@ -21,12 +21,16 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
-COPY app.py build.py config.py classify.py tiles.py pipeline.py extensions.py ./
+COPY app.py build.py config.py classify.py tiles.py pipeline.py extensions.py models.py auth.py places.py ./
 COPY static ./static
 COPY probability.png ./
+COPY migrations ./migrations
 
-# Generated data (GeoJSON, tile cache) lives here; map a volume or bind-mount it
-# so it persists across container restarts and rebuilds.
+# Entrypoint applies pending migrations on startup, then runs the app.
+COPY docker-entrypoint.sh .
+RUN chmod +x docker-entrypoint.sh
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
+
 ENV DATA_DIR=/app/data
 ENV FLASK_HOST=0.0.0.0
 ENV FLASK_PORT=5000
