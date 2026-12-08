@@ -21,6 +21,17 @@ const placeEditSpecies = el("placeEditSpecies");
 const placeEditSaveBtn = el("placeEditSaveBtn");
 const placeEditCancelBtn = el("placeEditCancelBtn");
 const placeEditMessage = el("placeEditMessage");
+const placeHarvestSection = el("placeHarvestSection");
+const placeHarvestList = el("placeHarvestList");
+const placeHarvestForm = el("placeHarvestForm");
+const placeHarvestAddBtn = el("placeHarvestAddBtn");
+const placeHarvestDate = el("placeHarvestDate");
+const placeHarvestRating = el("placeHarvestRating");
+const placeHarvestNote = el("placeHarvestNote");
+const placeHarvestEntryId = el("placeHarvestEntryId");
+const placeHarvestSaveBtn = el("placeHarvestSaveBtn");
+const placeHarvestCancelBtn = el("placeHarvestCancelBtn");
+const placeHarvestMessage = el("placeHarvestMessage");
 const placesToggleBtn = el("placesToggleBtn");
 const placesRefreshBtn = el("placesRefreshBtn");
 const placesCount = el("placesCount");
@@ -88,9 +99,18 @@ function showPlaceDetail(place) {
     ${created ? `<p class="hint" style="margin:0;">Uloženo: ${created}</p>` : ""}
   `;
 
+  // Reset harvest log UI for this place
+  placeHarvestForm.style.display = "none";
+  placeHarvestMessage.style.display = "none";
+  placeHarvestEntryId.value = "";
+  placeHarvestDate.value = "";
+  placeHarvestRating.value = "3";
+  placeHarvestNote.value = "";
+
   // Center map on place
   map.setView([place.lat, place.lon], 13);
   highlightPlaceMarker(place.id);
+  loadHarvestEntries(place.id);
 }
 
 
@@ -338,6 +358,153 @@ placeDeleteBtn.addEventListener("click", () => {
       placeDeleteBtn.textContent = "Smazat";
       showPlaceMessage("placeEditMessage", err.message || "Mazání se nezdařilo.", "error");
     });
+});
+
+
+// --- Harvest log ---
+
+function showHarvestMessage(text, kind = "error") {
+  placeHarvestMessage.textContent = text;
+  placeHarvestMessage.className = "hint place-harvest-message " + kind;
+  placeHarvestMessage.style.display = text ? "block" : "none";
+}
+
+function loadHarvestEntries(placeId) {
+  if (!placeId) return;
+  placeHarvestList.innerHTML = "";
+  apiRequest(`/api/places/${placeId}/harvest`)
+    .then((data) => {
+      const entries = data.entries || [];
+      renderHarvestList(entries);
+    })
+    .catch((err) => {
+      placeHarvestList.textContent = err.message || "Chyba při načítání deníku sběru.";
+      placeHarvestList.style.color = "#b00020";
+    });
+}
+
+function formatDateCs(dateStr) {
+  if (!dateStr) return "";
+  const d = new Date(dateStr + "T00:00:00");
+  return d.toLocaleDateString("cs-CZ");
+}
+
+function ratingStars(rating) {
+  let stars = "";
+  for (let i = 1; i <= 5; i++) stars += i <= rating ? "★" : "☆";
+  return stars;
+}
+
+function renderHarvestList(entries) {
+  placeHarvestList.innerHTML = "";
+  entries.forEach((entry) => {
+    const div = document.createElement("div");
+    div.className = "place-harvest-entry";
+    div.dataset.entryId = entry.id;
+    const noteHtml = entry.note
+      ? `<div class="note">${escapeHtml(entry.note)}</div>`
+      : "";
+    div.innerHTML = `
+      <div class="place-harvest-entry-info">
+        <div class="date">${formatDateCs(entry.date)}</div>
+        <div class="rating">${escapeHtml(ratingStars(entry.rating))} <span>Hodnocení: ${entry.rating} / 5</span></div>
+        ${noteHtml}
+      </div>
+      <div class="place-harvest-entry-actions">
+        <button type="button" class="place-harvest-edit place-btn">Upravit</button>
+        <button type="button" class="place-harvest-delete place-btn place-delete">Smazat</button>
+      </div>
+    `;
+    placeHarvestList.appendChild(div);
+  });
+}
+
+function openHarvestForm(entry) {
+  placeHarvestForm.style.display = "flex";
+  placeHarvestAddBtn.style.display = "none";
+  placeHarvestMessage.style.display = "none";
+  if (entry) {
+    placeHarvestEntryId.value = entry.id;
+    placeHarvestDate.value = entry.date || "";
+    placeHarvestRating.value = entry.rating || 3;
+    placeHarvestNote.value = entry.note || "";
+  } else {
+    placeHarvestEntryId.value = "";
+    placeHarvestDate.value = new Date().toISOString().split("T")[0];
+    placeHarvestRating.value = "3";
+    placeHarvestNote.value = "";
+  }
+  placeHarvestDate.focus();
+}
+
+function closeHarvestForm() {
+  placeHarvestForm.style.display = "none";
+  placeHarvestAddBtn.style.display = "inline-block";
+  placeHarvestMessage.style.display = "none";
+  placeHarvestEntryId.value = "";
+  placeHarvestDate.value = "";
+  placeHarvestRating.value = "3";
+  placeHarvestNote.value = "";
+}
+
+placeHarvestAddBtn.addEventListener("click", () => openHarvestForm(null));
+
+placeHarvestCancelBtn.addEventListener("click", () => closeHarvestForm());
+
+placeHarvestList.addEventListener("click", (e) => {
+  const entryDiv = e.target.closest(".place-harvest-entry");
+  if (!entryDiv) return;
+  const entryId = parseInt(entryDiv.dataset.entryId, 10);
+  if (e.target.classList.contains("place-harvest-edit")) {
+    apiRequest(`/api/places/${selectedPlaceId}/harvest/${entryId}`)
+      .then((data) => openHarvestForm(data.entry))
+      .catch(() => showHarvestMessage("Chyba při načítání záznamu.", "error"));
+  } else if (e.target.classList.contains("place-harvest-delete")) {
+    if (!confirm("Opravdu chcete tento záznam o sklizni smazat?")) return;
+    const btn = e.target;
+    btn.disabled = true;
+    btn.textContent = "Mazání…";
+    apiRequest(`/api/places/${selectedPlaceId}/harvest/${entryId}`, {
+      method: "DELETE",
+    })
+      .then(() => {
+        closeHarvestForm();
+        loadHarvestEntries(selectedPlaceId);
+      })
+      .catch((err) => {
+        btn.disabled = false;
+        btn.textContent = "Smazat";
+        showHarvestMessage(err.message || "Mazání se nezdařilo.", "error");
+      });
+  }
+});
+
+placeHarvestSaveBtn.addEventListener("click", async () => {
+  placeHarvestSaveBtn.disabled = true;
+  placeHarvestSaveBtn.textContent = "Ukládání…";
+  showHarvestMessage("");
+  const entryId = placeHarvestEntryId.value;
+  const body = {
+    date: placeHarvestDate.value,
+    rating: parseInt(placeHarvestRating.value, 10),
+    note: placeHarvestNote.value || null,
+  };
+  const isEdit = !!entryId;
+  const path = isEdit
+    ? `/api/places/${selectedPlaceId}/harvest/${entryId}`
+    : `/api/places/${selectedPlaceId}/harvest`;
+  try {
+    await apiRequest(path, {
+      method: isEdit ? "PATCH" : "POST",
+      body: JSON.stringify(body),
+    });
+    closeHarvestForm();
+    loadHarvestEntries(selectedPlaceId);
+  } catch (err) {
+    placeHarvestSaveBtn.disabled = false;
+    placeHarvestSaveBtn.textContent = "Uložit";
+    showHarvestMessage(err.message || "Uložení se nezdařilo.", "error");
+  }
 });
 
 
