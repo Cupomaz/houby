@@ -17,6 +17,9 @@ MUSH_EAST, MUSH_NORTH = 19.12, 51.06
 # Max number of saved places per user.
 PLACE_LIMIT_PER_USER = 50
 
+# Max number of harvest log entries per place.
+HARVEST_ENTRY_LIMIT_PER_PLACE = 100
+
 # Valid mushroom species names (from static/mushrooms.json).
 with open(os.path.join(HERE, "static", "mushrooms.json")) as _f:
     VALID_SPECIES = {m["name"] for m in json.load(_f)}
@@ -98,3 +101,56 @@ class Place(db.Model):
 
     def __repr__(self) -> str:
         return f"<Place {self.id} {self.name!r} ({self.lat}, {self.lon})>"
+
+    harvest_entries = db.relationship(
+        "HarvestEntry",
+        backref="place",
+        lazy="dynamic",
+        cascade="all, delete-orphan",
+    )
+
+
+class HarvestEntry(db.Model):
+    """A single harvest log entry belonging to a place (private to the owner)."""
+
+    __tablename__ = "harvest_entry"
+
+    id = db.Column(db.Integer, primary_key=True)
+    place_id = db.Column(
+        db.Integer,
+        db.ForeignKey("place.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    entry_date = db.Column(db.Date, nullable=False)
+    rating = db.Column(db.Integer, nullable=False)  # 1-5
+    note = db.Column(db.String(500), nullable=True)  # optional, max 500 chars
+    created_at = db.Column(
+        db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+    def validate(self) -> str | None:
+        """Return an error message (Czech) if the entry is invalid, else None."""
+        if self.entry_date is None:
+            return "Datum je povinné."
+        today = datetime.now(timezone.utc).date()
+        if self.entry_date > today:
+            return "Datum nemůže být v budoucnosti."
+        if self.rating is None or not (1 <= self.rating <= 5):
+            return "Hodnocení musí být v rozmezí 1 až 5."
+        if self.note is not None and len(self.note) > 500:
+            return "Poznámka může mít maximálně 500 znaků."
+        return None
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "place_id": self.place_id,
+            "date": self.entry_date.isoformat() if self.entry_date else None,
+            "rating": self.rating,
+            "note": self.note or "",
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
+
+    def __repr__(self) -> str:
+        return f"<HarvestEntry {self.id} place={self.place_id} date={self.entry_date} rating={self.rating}>"
