@@ -163,7 +163,32 @@ Pravidla:
 * Každé endpoint vyžaduje přihlášení a vynucuje vlastnictví – cizí uživatel dostane 404 (nezjišťuje se, zda místo existuje).
 * Neautorizované volání vrací JSON 401 v češtině.
 
+### Deník sběru (Phase 3)
+
+Přihlášený uživatel může ke každému svému místu vést soukromý deník sběru (záznam o sklizni). Deník patří k místu a je viditelný pouze jeho vlastníkovi. Smazáním místa se smažou i všechny jeho záznamy o sklizni (kaskádové smazání na úrovni databáze).
+
+| Endpoint | Metoda | Popis | Limitace |
+|----------|--------|-------|----------|
+| `GET /api/places/<id>/harvest` | GET | Vrátí seznam záznamů o sklizni pro místo (nejdřív nejnovější) | 10/min na IP |
+| `POST /api/places/<id>/harvest` | POST | Vytvoření záznamu (`date`, `rating` 1–5, volitelná `note` max 500) | 10/min na IP |
+| `PATCH /api/places/<id>/harvest/<entry_id>` | PATCH | Úprava záznamu (`date`, `rating`, `note`) | 10/min na IP |
+| `DELETE /api/places/<id>/harvest/<entry_id>` | DELETE | Smazání záznamu | 10/min na IP |
+
+Pravidla:
+* Každé endpoint vyžaduje přihlášení a vynucuje vlastnictví přes vlastníka místa – cizí uživatel dostane 404.
+* `date` je povinné ve formátu RRRR-MM-DD a nemůže být v budoucnosti.
+* `rating` musí být v rozmezí 1 až 5.
+* `note` je volitelná, maximálně 500 znaků.
+* Limit 100 záznamů o sklizni na jedno místo.
+* Všechny chybové hlášky jsou v češtině.
+
 Ovládání v prohlížeči:
+* V detailu místa (po kliknutí na uložené místo v seznamu) se zobrazí sekce „Sklizené huby“.
+* Tlačítkem „Přidat záznam o sklizni“ otevřete formulář pro nový záznam (datum, hodnocení 1–5, volitelná poznámka).
+* U každého záznamu lze tlačítky „Upravit“ a „Smazat“ záznam změnit nebo odstranit.
+* Poznámky a záznamy o sklizni nikdy nejsou sdíleny (připraveno pro pozdější fázi sdílení).
+
+Ovládání v prohlížeči (moje místa):
 * Po přihlášení se v panelu objeví tlačítko "Moje místa".
 * Kliknutím na mapu se otevře popup pro uložení nového místa (vyplňte název).
 * Uložená místa se zobrazí jako markery na mapě a v seznamu pod "Moje místa".
@@ -171,7 +196,7 @@ Ovládání v prohlížeči:
 
 Aplikace poběží na `http://127.0.0.1:5000/`.
 
-### Ovládání v prohlížeči (mapa hub)
+Ovládání v prohlížeči (mapa hub)
 
 * V nabídce vlevo vyberte věkovou třídu lesa (např. "61-80 let"). Zobrazí se pouze plochy, kde současně platí nejvyšší nebo druhý nejvyšší výskyt hub.
 * Posuvník "Průhlednost vrstvy" mění neprůhlednost zobrazené vrstvy.
