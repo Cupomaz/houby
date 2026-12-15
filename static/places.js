@@ -124,6 +124,7 @@ function loadPlaces() {
 
   apiRequest("/api/places")
     .then((data) => {
+      placesListEl.innerHTML = "";
       const places = data.places || [];
       placesCount.textContent = places.length === 1 ? "1 místo" : places.length + " míst";
 

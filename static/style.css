@@ -26,9 +26,12 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
   font-size: 13px;
   background: #fff;
   border: none;
-  border-right: 1px solid #9db0b8;
   cursor: pointer;
   color: #333;
+}
+
+.panel-tab:not(:last-child) {
+  border-right: 1px solid #9db0b8;
 }
 
 .panel-tab.active {

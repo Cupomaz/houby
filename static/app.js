@@ -218,6 +218,7 @@ function showPlacesView() {
   viewPlacesBtn.classList.add("active");
   listView.style.display = "none";
   detailView.style.display = "none";
+  placeDetailView.style.display = "none";
   placesListView.style.display = "block";
   loadPlaces();
 }
