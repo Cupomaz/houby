@@ -6,8 +6,6 @@ let selectedPlaceId = null;   // currently selected place for detail view
 let savePopup = null;         // popup for "click map to save"
 
 // DOM refs
-const placesListView = el("placesListView");
-const placeDetailView = el("placeDetailView");
 const placesListEl = el("placesList");
 const placeDetailEl = el("placeDetail");
 const placeBackBtn = el("placeBackToList");
@@ -32,7 +30,6 @@ const placeHarvestEntryId = el("placeHarvestEntryId");
 const placeHarvestSaveBtn = el("placeHarvestSaveBtn");
 const placeHarvestCancelBtn = el("placeHarvestCancelBtn");
 const placeHarvestMessage = el("placeHarvestMessage");
-const viewPlacesBtn = el("viewPlacesBtn");
 const placesRefreshBtn = el("placesRefreshBtn");
 const placesCount = el("placesCount");
 const placesEmpty = el("placesEmpty");
