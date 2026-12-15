@@ -100,6 +100,36 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
 .places-count { margin: 0; font-size: 12px; }
 .places-empty { display: none; }
 
+/* Deník sběru (harvest log) */
+.place-harvest-section { margin-top: 10px; padding-top: 8px; border-top: 1px solid #cddfe4; }
+.place-harvest-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+#placeHarvestList { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.place-harvest-entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid #cddfe4;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+}
+.place-harvest-entry-info { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.place-harvest-entry-info .date { font-weight: 600; color: #1a4a2f; }
+.place-harvest-entry-info .rating { color: #666; font-size: 12px; }
+.place-harvest-entry-info .note { color: #333; font-size: 12px; white-space: pre-wrap; }
+.place-harvest-entry-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.place-harvest-entry-actions button { font-size: 11px; padding: 3px 8px; }
+.place-harvest-form { margin-top: 8px; padding: 8px; border: 1px solid #cddfe4; border-radius: 6px; background: #fafafa; display: flex; flex-direction: column; gap: 6px; flex-wrap: wrap; }
+.place-harvest-form label { font-size: 12px; color: #333; }
+.place-harvest-form input[type=date],
+.place-harvest-form select,
+.place-harvest-form textarea { padding: 5px 8px; font-size: 13px; border: 1px solid #cddfe4; border-radius: 4px; width: 100%; max-width: 220px; }
+.place-harvest-form textarea { resize: vertical; }
+.place-harvest-actions { margin-top: 4px; display: flex; gap: 6px; }
+.place-harvest-message { margin: 4px 0 0 0; }
+
 /* Auth section (účet) */
 .auth-section { margin-top: 14px; padding-top: 10px; border-top: 1px solid #cddfe4; }
 .auth-section h3 { margin: 0 0 8px 0; font-size: 15px; color: #1a4a2f; }

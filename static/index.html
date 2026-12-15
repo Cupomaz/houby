@@ -70,6 +70,35 @@
       </div>
       <p id="placeEditMessage" class="hint place-edit-message"></p>
     </div>
+
+    <!-- Deník sběru (harvest log) -->
+    <div id="placeHarvestSection" class="place-harvest-section">
+      <div class="place-harvest-header">
+        <h3 style="margin:0 0 6px 0; font-size:15px; color:#1a4a2f;">Sklizené huby</h3>
+        <button type="button" id="placeHarvestAddBtn" class="place-btn">Přidat záznam o sklizni</button>
+      </div>
+      <div id="placeHarvestList"></div>
+      <div id="placeHarvestForm" class="place-harvest-form" style="display:none;">
+        <input type="hidden" id="placeHarvestEntryId" />
+        <label for="placeHarvestDate">Datum</label>
+        <input type="date" id="placeHarvestDate" />
+        <label for="placeHarvestRating">Hodnocení (1–5)</label>
+        <select id="placeHarvestRating">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+        </select>
+        <label for="placeHarvestNote">Poznámka</label>
+        <textarea id="placeHarvestNote" placeholder="Soukromá poznámka" maxlength="500" rows="3"></textarea>
+        <div class="place-harvest-actions">
+          <button type="button" id="placeHarvestSaveBtn" class="place-btn">Uložit</button>
+          <button type="button" id="placeHarvestCancelBtn" class="place-btn">Zrušit</button>
+        </div>
+        <p id="placeHarvestMessage" class="hint place-harvest-message"></p>
+      </div>
+    </div>
   </div>
 
   <!-- Účet: přihlášení / registrace / odhlášení -->
