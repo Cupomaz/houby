@@ -26,8 +26,22 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
   font-size: 13px;
   background: #fff;
   border: none;
+  border-bottom: 2px solid transparent;
   cursor: pointer;
   color: #333;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.panel-tab:not(:last-child) {
+  border-right: 1px solid #9db0b8;
+}
+
+.panel-tab.active {
+  background: #1a4a2f;
+  color: #fff;
+  border-bottom-color: #1a4a2f;
 }
 
 .panel-tab:not(:last-child) {
@@ -92,7 +106,7 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
 .mush-card-body { display: flex; flex-direction: column; gap: 2px; }
 .mush-card-name { font-weight: 600; color: #1a4a2f; font-size: 14px; }
 
-/* Detail huby */
+/* Detail houby */
 .mush-detail { display: flex; flex-direction: column; gap: 8px; }
 .mush-img {
   width: 100%;
@@ -134,6 +148,7 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
 .place-btn.place-delete:hover { background: #8a0018; }
 .place-actions { margin-top: 8px; display: flex; gap: 6px; }
 .place-edit-form { display: none; margin-top: 8px; }
+.place-edit-form label { display: block; margin-bottom: 4px; font-size: 13px; color: #333; }
 .place-edit-actions { margin-top: 6px; display: flex; gap: 6px; }
 .places-count { margin: 0; font-size: 12px; }
 .places-empty { display: none; }
@@ -157,7 +172,7 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
 .place-harvest-entry-info .date { font-weight: 600; color: #1a4a2f; }
 .place-harvest-entry-info .rating { color: #666; font-size: 12px; }
 .place-harvest-entry-info .note { color: #333; font-size: 12px; white-space: pre-wrap; }
-.place-harvest-entry-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.place-harvest-entry-actions { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
 .place-harvest-entry-actions button { font-size: 11px; padding: 3px 8px; }
 .place-harvest-form { margin-top: 8px; padding: 8px; border: 1px solid #cddfe4; border-radius: 6px; background: #fafafa; display: flex; flex-direction: column; gap: 6px; flex-wrap: wrap; }
 .place-harvest-form label { font-size: 12px; color: #333; }
@@ -169,7 +184,7 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
 .place-harvest-message { margin: 4px 0 0 0; }
 
 /* Auth section (účet) */
-.auth-section { margin-top: 14px; padding-top: 10px; border-top: 1px solid #cddfe4; }
+.auth-section { margin-top: 14px; padding: 10px 14px; border-top: 1px solid #cddfe4; }
 .auth-section h3 { margin: 0 0 8px 0; font-size: 15px; color: #1a4a2f; }
 .auth-form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .auth-form label { font-size: 12px; color: #333; }
