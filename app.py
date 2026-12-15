@@ -35,9 +35,8 @@ app.config["SECRET_KEY"] = _secret_key
 instance_dir = os.path.join(HERE, "instance")
 os.makedirs(instance_dir, exist_ok=True)
 _default_db_uri = f"sqlite:///{os.path.join(instance_dir, 'houby.sqlite')}"
-app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
-    "DATABASE_URL", _default_db_uri
-)
+_db_url = os.environ.get("DATABASE_URL") or _default_db_uri
+app.config["SQLALCHEMY_DATABASE_URI"] = _db_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 # Bezpečnostní flagy session cookie.
