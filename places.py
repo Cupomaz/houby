@@ -139,6 +139,16 @@ def delete_place(place_id):
     return jsonify({"status": "smazáno"})
 
 
+@places_bp.get("/api/places/<int:place_id>")
+@login_required
+def get_place(place_id):
+    """Get a single saved place. Ownership enforced."""
+    place = Place.query.filter_by(id=place_id, owner_id=current_user.id).first()
+    if not place:
+        return _place_not_found()
+    return jsonify({"place": place.to_dict()})
+
+
 def _place_or_404(place_id):
     """Return the place owned by the current user, or a 404 that does not
     reveal whether the place exists (no IDOR)."""
