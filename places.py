@@ -225,6 +225,19 @@ def create_harvest_entry(place_id):
     return jsonify({"entry": entry.to_dict()}), 201
 
 
+@places_bp.get("/api/places/<int:place_id>/harvest/<int:entry_id>")
+@login_required
+def get_harvest_entry(place_id, entry_id):
+    """Get a single harvest entry for editing. Ownership enforced via place."""
+    place, err = _place_or_404(place_id)
+    if err:
+        return err
+    entry, err = _entry_or_404(place, entry_id)
+    if err:
+        return err
+    return jsonify({"entry": entry.to_dict()})
+
+
 @places_bp.patch("/api/places/<int:place_id>/harvest/<int:entry_id>")
 @login_required
 @limiter.limit("10/minute")
