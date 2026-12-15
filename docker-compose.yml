@@ -7,13 +7,19 @@ services:
     environment:
       - FLASK_HOST=0.0.0.0
       - FLASK_PORT=5000
-      - FLASK_DEBUG=true
+      - FLASK_DEBUG=${FLASK_DEBUG:-false}
       # Povinný tajný klíč pro session/CSRF – v produkci nastavte silnou hodnotu.
       - SECRET_KEY=${SECRET_KEY}
       # Adresa databáze (výchozí: SQLite v /app/instance/houby.sqlite).
       - DATABASE_URL=${DATABASE_URL}
-      # Zapnout Secure flag na session cookie jen přes HTTPS (true/false).
-      - SESSION_COOKIE_SECURE=${SESSION_COOKIE_SECURE:-false}
+      # Secure flag na session cookie (výchozí true; pro lokální HTTP vývoj false).
+      - SESSION_COOKIE_SECURE=${SESSION_COOKIE_SECURE:-true}
+      # Počet důvěryhodných reverzních proxy (0 = přímé vystavení).
+      - TRUSTED_PROXY_HOPS=${TRUSTED_PROXY_HOPS:-0}
+      # Úložiště rate limiteru (pro více workerů sdílené, např. redis://).
+      - RATELIMIT_STORAGE_URI=${RATELIMIT_STORAGE_URI:-memory://}
+      # E-maily administrátorů oddělené čárkou (oprávnění /api/rebuild).
+      - ADMIN_EMAILS=${ADMIN_EMAILS:-}
     # Persist generated GeoJSONs + WMTS tile cache across restarts.
     # The build step downloads tiles from Lesy ČR over the internet, so the
     # first request may be slow while tiles are fetched.

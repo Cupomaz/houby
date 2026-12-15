@@ -17,8 +17,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # Install Python dependencies first (better layer caching)
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements.lock ./
+RUN pip install --no-cache-dir -r requirements.lock
 
 # Copy application code
 COPY app.py build.py config.py classify.py tiles.py pipeline.py extensions.py models.py auth.py places.py ./
@@ -34,7 +34,7 @@ ENTRYPOINT ["/app/docker-entrypoint.sh"]
 ENV DATA_DIR=/app/data
 ENV FLASK_HOST=0.0.0.0
 ENV FLASK_PORT=5000
-ENV FLASK_DEBUG=true
+ENV FLASK_DEBUG=false
 
 EXPOSE 5000
 

@@ -34,8 +34,10 @@ let currentView = "mushrooms"; // "mushrooms" | "places"
 
 function escapeHtml(text) {
   const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
+  div.textContent = text == null ? "" : String(text);
+  return div.innerHTML
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function styleFor(feature) {
@@ -161,11 +163,17 @@ function showAgeLayer(age, label) {
 function showMushroom(m) {
   showAgeLayer(m.forest_age_index, m.name);
   mushDetailEl.innerHTML = `
-    <img src="/static/${escapeHtml(m.image_url)}" alt="${escapeHtml(m.name)}" class="mush-img" onerror="this.style.display='none'" />
+    <img src="/static/${escapeHtml(m.image_url)}" alt="${escapeHtml(m.name)}" class="mush-img" />
     <h3>${escapeHtml(m.name)}</h3>
     <p><strong>Jedlost:</strong> ${escapeHtml(m.edibility)}</p>
     <p>${escapeHtml(m.description)}</p>
   `;
+  const detailImg = mushDetailEl.querySelector(".mush-img");
+  if (detailImg) {
+    detailImg.addEventListener("error", () => {
+      detailImg.style.display = "none";
+    });
+  }
   listView.style.display = "none";
   detailView.style.display = "block";
 }
@@ -187,11 +195,17 @@ function buildMushroomMenu(mushrooms) {
     card.className = "mush-card";
     card.onclick = () => showMushroom(m);
     card.innerHTML = `
-      <img src="/static/${escapeHtml(m.image_url)}" alt="${escapeHtml(m.name)}" class="mush-card-img" onerror="this.style.display='none'" />
+      <img src="/static/${escapeHtml(m.image_url)}" alt="${escapeHtml(m.name)}" class="mush-card-img" />
       <div class="mush-card-body">
         <div class="mush-card-name">${escapeHtml(m.name)}</div>
       </div>
     `;
+    const cardImg = card.querySelector(".mush-card-img");
+    if (cardImg) {
+      cardImg.addEventListener("error", () => {
+        cardImg.style.display = "none";
+      });
+    }
     mushListEl.appendChild(card);
   });
 }

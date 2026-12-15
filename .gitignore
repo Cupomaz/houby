@@ -18,6 +18,8 @@ dist-info/
 .installed.cfg
 *.egg
 .env
+.env.*
+!.env.example
 
 # Virtual environment
 .venv/
