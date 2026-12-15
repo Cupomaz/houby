@@ -9,7 +9,6 @@ let savePopup = null;         // popup for "click map to save"
 const placesListEl = el("placesList");
 const placeDetailEl = el("placeDetail");
 const placeBackBtn = el("placeBackToList");
-const placesBackBtn = el("placesBackToList");
 const placeEditBtn = el("placeEditBtn");
 const placeDeleteBtn = el("placeDeleteBtn");
 const placeEditForm = el("placeEditForm");
@@ -277,11 +276,6 @@ function setupMapClickSave() {
 
 placeBackBtn.addEventListener("click", () => {
   showPlacesView();
-  selectedPlaceId = null;
-});
-
-placesBackBtn.addEventListener("click", () => {
-  showMushroomsView();
   selectedPlaceId = null;
 });
 
