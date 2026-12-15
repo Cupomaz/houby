@@ -13,7 +13,6 @@ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
 }).addTo(map);
 
 const $ = (id) => document.getElementById(id);
-const metaEl = $("meta");
 const statusEl = $("status");
 const opSlider = $("opSlider");
 const opVal = $("opVal");
@@ -22,11 +21,16 @@ const listView = $("mushroomListView");
 const detailView = $("mushroomDetailView");
 const mushListEl = $("mushList");
 const mushDetailEl = $("mushDetail");
-const mushAgeInfoEl = $("mushAgeInfo");
 const backBtn = $("backToList");
+
+const viewMushroomsBtn = $("viewMushroomsBtn");
+const viewPlacesBtn = $("viewPlacesBtn");
+const placesListView = $("placesListView");
+const placeDetailView = $("placeDetailView");
 
 let currentLayer = null;
 let currentAge = null;
+let currentView = "mushrooms"; // "mushrooms" | "places"
 
 function escapeHtml(text) {
   const div = document.createElement("div");
@@ -48,8 +52,8 @@ function styleFor(feature) {
 function onEachFeature(feature, layer) {
   const p = feature.properties || {};
   const label = p.mushLabel || p.mushClass;
-  const center = layer.getBounds ? layer.getBounds().getCenter() : null;
 
+  // Popup matches the style of a plain map click popup
   layer.bindPopup(
     `<strong>${escapeHtml(p.ageLabel || "lesní vĕk")}</strong><br>` +
     `Výskyt hub: <strong>${escapeHtml(label)}</strong>`,
@@ -61,6 +65,7 @@ function onEachFeature(feature, layer) {
     const container = layer.getPopup().getElement();
     if (!container || container.querySelector(".save-place-btn")) return;
 
+    const center = layer.getBounds ? layer.getBounds().getCenter() : null;
     if (currentUser && center) {
       const saveBtn = document.createElement("button");
       saveBtn.type = "button";
@@ -118,7 +123,7 @@ function removeLayer() {
   currentAge = null;
 }
 
-/* Načte a zobrazí vrstvu pro daný věk lesa. label se zobrazí v informaci. */
+/* Načte a zobrazí vrstvu pro daný věk lesa. */
 function showAgeLayer(age, label) {
   currentAge = age;
   if (currentLayer) {
@@ -139,10 +144,10 @@ function showAgeLayer(age, label) {
       }).addTo(map);
       const n = geojson.features.length;
       if (n === 0) {
-        statusEl.textContent = `Pro ${label || "věk " + age} nebyly nalezeny žádné plochy.`;
+        statusEl.textContent = "Načítání selhalo.";
         statusEl.classList.add("empty");
       } else {
-        statusEl.textContent = `Zobrazeno ${n} ploch pro ${label || "věk " + age}.`;
+        statusEl.textContent = "";
         statusEl.classList.remove("empty");
       }
     })
@@ -155,8 +160,6 @@ function showAgeLayer(age, label) {
 
 function showMushroom(m) {
   showAgeLayer(m.forest_age_index, m.name);
-  const ageLabel = FOREST_LABELS[m.forest_age_index] ?? `vĕk ${m.forest_age_index}`;
-  mushAgeInfoEl.textContent = `Na mapě se zobrazuje lesní vĕk: ${ageLabel}.`;
   mushDetailEl.innerHTML = `
     <img src="/static/${escapeHtml(m.image_url)}" alt="${escapeHtml(m.name)}" class="mush-img" onerror="this.style.display='none'" />
     <h3>${escapeHtml(m.name)}</h3>
@@ -169,9 +172,8 @@ function showMushroom(m) {
 
 function backToList() {
   removeLayer();
-  statusEl.textContent = "Vyberte houbu v seznamu.";
+  statusEl.textContent = "";
   statusEl.classList.remove("empty");
-  mushAgeInfoEl.textContent = "";
   mushDetailEl.innerHTML = "";
   listView.style.display = "block";
   detailView.style.display = "none";
@@ -194,14 +196,64 @@ function buildMushroomMenu(mushrooms) {
   });
 }
 
+// --- View switching (top bar tabs) ---
+
+function showMushroomsView() {
+  currentView = "mushrooms";
+  viewMushroomsBtn.classList.add("active");
+  viewPlacesBtn.classList.remove("active");
+  listView.classList.add("active");
+  placesListView.style.display = "none";
+  placeDetailView.style.display = "none";
+  if (detailView.style.display === "block") {
+    backToList();
+  } else {
+    listView.style.display = "block";
+  }
+}
+
+function showPlacesView() {
+  currentView = "places";
+  viewMushroomsBtn.classList.remove("active");
+  viewPlacesBtn.classList.add("active");
+  listView.style.display = "none";
+  detailView.style.display = "none";
+  placesListView.style.display = "block";
+  loadPlaces();
+}
+
+function showPlaceDetailView() {
+  listView.style.display = "none";
+  detailView.style.display = "none";
+  placesListView.style.display = "none";
+  placeDetailView.style.display = "block";
+}
+
+// --- Map click popup (matches feature popup style) ---
+
+map.on("click", (e) => {
+  const { lat, lng } = e.latlng;
+  L.popup({ direction: "auto" })
+    .setLatLng([lat, lng])
+    .setContent(
+      `<strong>Souřadnice</strong><br>` +
+      `${lat.toFixed(4)}, ${lng.toFixed(4)}`
+    )
+    .openOn(map);
+});
+
 opSlider.addEventListener("input", (e) => setOpacity(e.target.value));
 backBtn.addEventListener("click", backToList);
+
+viewMushroomsBtn.addEventListener("click", showMushroomsView);
+viewPlacesBtn.addEventListener("click", showPlacesView);
+
+// --- Init ---
 
 fetch("/api/meta")
   .then((r) => r.json())
   .then((meta) => {
     const [w, s, e, n] = meta.mushBounds;
-    metaEl.textContent = `Data hub: ${meta.timeLabel || "neznámo"}. WMTS matice ${meta.matrix} (JTSK:5514).`;
     map.fitBounds([[s, w], [n, e]], { padding: [40, 40] });
     statusEl.textContent = "Připraveno — vyberte houbu.";
   })

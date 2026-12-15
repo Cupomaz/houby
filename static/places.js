@@ -32,7 +32,7 @@ const placeHarvestEntryId = el("placeHarvestEntryId");
 const placeHarvestSaveBtn = el("placeHarvestSaveBtn");
 const placeHarvestCancelBtn = el("placeHarvestCancelBtn");
 const placeHarvestMessage = el("placeHarvestMessage");
-const placesToggleBtn = el("placesToggleBtn");
+const viewPlacesBtn = el("viewPlacesBtn");
 const placesRefreshBtn = el("placesRefreshBtn");
 const placesCount = el("placesCount");
 const placesEmpty = el("placesEmpty");
@@ -73,15 +73,12 @@ function clearViews() {
 
 
 function showPlacesList() {
-  clearViews();
-  placesListView.style.display = "block";
-  loadPlaces();
+  showPlacesView();
 }
 
 
 function showPlaceDetail(place) {
-  clearViews();
-  placeDetailView.style.display = "block";
+  showPlaceDetailView();
   selectedPlaceId = place.id;
   placeEditForm.style.display = "none";
   placeEditBtn.style.display = "inline-block";
@@ -282,14 +279,12 @@ function setupMapClickSave() {
 // --- Edit/delete handlers ---
 
 placeBackBtn.addEventListener("click", () => {
-  clearViews();
-  listView.style.display = "block";
+  showPlacesView();
   selectedPlaceId = null;
 });
 
 placesBackBtn.addEventListener("click", () => {
-  clearViews();
-  listView.style.display = "block";
+  showMushroomsView();
   selectedPlaceId = null;
 });
 
@@ -348,8 +343,7 @@ placeDeleteBtn.addEventListener("click", () => {
   placeDeleteBtn.textContent = "Mazání…";
   apiRequest(`/api/places/${selectedPlaceId}`, { method: "DELETE" })
     .then(() => {
-      clearViews();
-      listView.style.display = "block";
+      showMushroomsView();
       selectedPlaceId = null;
       loadPlaces();
     })
@@ -510,13 +504,8 @@ placeHarvestSaveBtn.addEventListener("click", async () => {
 
 // --- Toggle ---
 
-placesToggleBtn.addEventListener("click", () => {
-  if (placesListView.style.display === "block") {
-    clearViews();
-    listView.style.display = "block";
-  } else {
-    showPlacesList();
-  }
+viewPlacesBtn.addEventListener("click", () => {
+  showPlacesView();
 });
 
 placesRefreshBtn.addEventListener("click", loadPlaces);

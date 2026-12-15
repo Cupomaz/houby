@@ -74,10 +74,10 @@ function updateUI() {
     userDisplay.textContent = "";
   }
 
-  // Moje místa tlačítko je viditelné pouze pro přihlášené uživatele.
-  const placesToggle = el("placesToggleBtn");
-  if (placesToggle) {
-    placesToggle.style.display = loggedIn ? "inline-block" : "none";
+  // "Moje místa" tab je viditelné pouze pro přihlášené uživatele.
+  const viewPlacesTab = el("viewPlacesBtn");
+  if (viewPlacesTab) {
+    viewPlacesTab.style.display = loggedIn ? "flex" : "none";
   }
 }
 
