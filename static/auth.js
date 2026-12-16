@@ -39,8 +39,10 @@ function setLoading(btn, loading) {
 // Escape helper: never innerHTML with user data.
 function escapeHtml(text) {
   const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
+  div.textContent = text == null ? "" : String(text);
+  return div.innerHTML
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 // Fetch /api/me to obtain CSRF token and current auth state.
@@ -65,7 +67,7 @@ function updateUI() {
     registerForm.style.display = "none";
     toggleAuthBtn.style.display = "none";
     logoutBtn.style.display = "inline-block";
-    userDisplay.textContent = "Přihlášeno jako " + escapeHtml(currentUser.email);
+    userDisplay.textContent = "Přihlášeno jako " + (currentUser.email || "");
   } else {
     loginForm.style.display = "block";
     registerForm.style.display = "none";

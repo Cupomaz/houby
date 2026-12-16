@@ -108,7 +108,10 @@ Dva trvalé svazky (volumes):
 |----------|--------|---------|
 | `SECRET_KEY` | **Povinný.** Tajný klíč pro šifrování session a CSRF. Bez něj aplikace neodstartuje. | `docker run -e SECRET_KEY="..."` |
 | `DATABASE_URL` | Adresa databáze (volitelné). Výchozí: SQLite soubor `instance/houby.sqlite`. | `postgresql://user:pass@db/houby` |
-| `SESSION_COOKIE_SECURE` | `true` zapne Secure flag na session cookie (pouze přes HTTPS). Výchozí: `false`. | `true` |
+| `SESSION_COOKIE_SECURE` | `true` zapne Secure flag na session cookie (pouze přes HTTPS). Výchozí: `true`. Pro lokální HTTP vývoj lze nastavit `false`. | `true` |
+| `TRUSTED_PROXY_HOPS` | Počet důvěryhodných reverzních proxy před aplikací. Výchozí: `0` (hlavičky `X-Forwarded-*` se ignorují). | `1` |
+| `RATELIMIT_STORAGE_URI` | Úložiště Flask-Limiteru. Výchozí `memory://`; pro více workerů použijte sdílené úložiště. | `redis://localhost:6379` |
+| `ADMIN_EMAILS` | Čárkou oddělený seznam e-mailů administrátorů oprávněných spustit `/api/rebuild`. | `admin@example.com` |
 
 Generujte `SECRET_KEY` například takto:
 
@@ -133,8 +136,8 @@ Aplikace nabízí registraci, přihlášení a odhlášení přes JSON API. Vše
 | Endpoint | Metoda | Popis | Limitace |
 |----------|--------|-------|----------|
 | `GET /api/me` | GET | Vrátí aktuálního uživatele (nebo `null`) plus CSRF token | – |
-| `POST /api/auth/register` | POST | Registrace nového účtu (`email`, `password`) | 3/min na IP |
-| `POST /api/auth/login` | POST | Přihlášení (`email`, `password`) | 5/min na IP + 3/min na e-mail |
+| `POST /api/auth/register` | POST | Registrace nového účtu (`email`, `password`) | 3/min na IP + 10/15 min na IP |
+| `POST /api/auth/login` | POST | Přihlášení (`email`, `password`) | 10 neúspěšných/15 min na IP + 5 neúspěšných/15 min na IP+email |
 | `POST /api/auth/logout` | POST | Odhlášení | – |
 
 Pravidla:
@@ -211,10 +214,11 @@ Mapa pravděpodobnosti hub se aktualizuje denně. Pro opnieuw sestavení dat spu
 python build.py
 ```
 
-nebo přes HTTP endpoint (běží-li aplikace):
+nebo přes HTTP endpoint (běží-li aplikace). Endpoint vyžaduje přihlášeného
+administrátora uvedeného v `ADMIN_EMAILS`, platný CSRF token a je rate-limitovaný:
 
 ```bash
-curl -X POST http://127.0.0.1:5000/api/rebuild
+curl -X POST http://127.0.0.1:5000/api/rebuild -b cookies.txt -H "X-CSRFToken: ..."
 ```
 
 Stav sestavení lze zjistit na `http://127.0.0.1:5000/api/status`.

@@ -54,10 +54,19 @@ def create_place():
             "error": f"Dosáhli jste limitu {PLACE_LIMIT_PER_USER} uložených míst."
         }), 400
 
-    data = request.get_json(silent=True) or {}
-    name = (data.get("name") or "").strip()
-    private_note = data.get("private_note") or ""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Neplatný požadavek."}), 400
+    raw_name = data.get("name")
+    name = raw_name.strip() if isinstance(raw_name, str) else ""
+    private_note = data.get("private_note")
+    if private_note is None:
+        private_note = ""
+    elif not isinstance(private_note, str):
+        return jsonify({"error": "Neplatná poznámka."}), 400
     species = data.get("species") or None
+    if species is not None and not isinstance(species, str):
+        return jsonify({"error": "Neplatný druh huby."}), 400
     lat = data.get("lat")
     lon = data.get("lon")
 
@@ -98,12 +107,16 @@ def edit_place(place_id):
     if not place:
         return _place_not_found()
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Neplatný požadavek."}), 400
     name = data.get("name")
     private_note = data.get("private_note")
     species = data.get("species")
 
     if name is not None:
+        if not isinstance(name, str):
+            return jsonify({"error": "Název je povinný."}), 400
         name = name.strip()
         if not name:
             return jsonify({"error": "Název je povinný."}), 400
@@ -112,12 +125,14 @@ def edit_place(place_id):
         place.name = name
 
     if private_note is not None:
+        if not isinstance(private_note, str):
+            return jsonify({"error": "Neplatná poznámka."}), 400
         if len(private_note) > 1000:
             return jsonify({"error": "Poznámka může mít maximálně 1000 znaků."}), 400
         place.private_note = private_note
 
     if species is not None:
-        if species not in VALID_SPECIES:
+        if not isinstance(species, str) or species not in VALID_SPECIES:
             return jsonify({"error": "Neplatný druh huby."}), 400
         place.species = species
 
@@ -205,7 +220,9 @@ def create_harvest_entry(place_id):
             "error": f"Dosáhli jste limitu {HARVEST_ENTRY_LIMIT_PER_PLACE} záznamů o sklizni pro toto místo."
         }), 400
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Neplatný požadavek."}), 400
     entry_date = _parse_date(data.get("date"))
     rating = data.get("rating")
     note = data.get("note") or None
@@ -215,12 +232,17 @@ def create_harvest_entry(place_id):
     today = datetime.now(timezone.utc).date()
     if entry_date > today:
         return jsonify({"error": "Datum nemůže být v budoucnosti."}), 400
-    try:
-        rating = int(rating)
-    except (TypeError, ValueError):
+    if isinstance(rating, bool):
         rating = None
+    else:
+        try:
+            rating = int(rating)
+        except (TypeError, ValueError):
+            rating = None
     if rating is None or not (1 <= rating <= 5):
         return jsonify({"error": "Hodnocení musí být v rozmezí 1 až 5."}), 400
+    if note is not None and not isinstance(note, str):
+        return jsonify({"error": "Neplatná poznámka."}), 400
     if note is not None and len(note) > 500:
         return jsonify({"error": "Poznámka může mít maximálně 500 znaků."}), 400
 
@@ -260,7 +282,9 @@ def edit_harvest_entry(place_id, entry_id):
     if err:
         return err
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Neplatný požadavek."}), 400
 
     if "date" in data:
         entry_date = _parse_date(data.get("date"))
@@ -272,16 +296,22 @@ def edit_harvest_entry(place_id, entry_id):
         entry.entry_date = entry_date
 
     if "rating" in data:
-        try:
-            rating = int(data.get("rating"))
-        except (TypeError, ValueError):
+        raw_rating = data.get("rating")
+        if isinstance(raw_rating, bool):
             rating = None
+        else:
+            try:
+                rating = int(raw_rating)
+            except (TypeError, ValueError):
+                rating = None
         if rating is None or not (1 <= rating <= 5):
             return jsonify({"error": "Hodnocení musí být v rozmezí 1 až 5."}), 400
         entry.rating = rating
 
     if "note" in data:
         note = data.get("note") or None
+        if note is not None and not isinstance(note, str):
+            return jsonify({"error": "Neplatná poznámka."}), 400
         if note is not None and len(note) > 500:
             return jsonify({"error": "Poznámka může mít maximálně 500 znaků."}), 400
         entry.note = note

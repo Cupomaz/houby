@@ -404,6 +404,6 @@ def run_build():
         _set_status(status="done", finished_at=time.time(),
                     message="build complete", progress=100, ages=ages_meta)
         log.info("build complete -> %s", DATA_DIR)
-    except Exception as exc:
+    except Exception:
         log.exception("build failed")
-        _set_status(status="error", finished_at=time.time(), message=str(exc))
+        _set_status(status="error", finished_at=time.time(), message="build failed")
