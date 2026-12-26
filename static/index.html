@@ -28,8 +28,25 @@
       Pokročilé: výběr věku lesa ▾
     </button>
     <div id="advancedPanel" class="advanced-panel" style="display:none;">
-      <p class="hint">Vyberte věky lesa přímo. Ruční výběr má přednost před věkem odvozeným z vybraných hub.</p>
-      <div id="ageOptions" class="age-options"></div>
+      <p class="hint">Vyberte rozsah věku lesa přímo. Ruční výběr má přednost před věkem odvozeným z vybraných hub.</p>
+      <div class="age-range">
+        <div class="age-range-values">
+          <span>Od: <strong id="ageRangeMinLabel">1–20 let</strong></span>
+          <span>Do: <strong id="ageRangeMaxLabel">141 a více let</strong></span>
+        </div>
+        <div class="age-range-slider">
+          <div class="age-range-track"></div>
+          <div class="age-range-fill" id="ageRangeFill"></div>
+          <input type="range" id="ageRangeMin" min="0" max="7" step="1" value="0" aria-label="Nejnižší věk lesa" />
+          <input type="range" id="ageRangeMax" min="0" max="7" step="1" value="7" aria-label="Nejvyšší věk lesa" />
+        </div>
+        <div class="age-range-scale" aria-hidden="true">
+          <span>1–20</span>
+          <span>41–60</span>
+          <span>81–100</span>
+          <span>141+</span>
+        </div>
+      </div>
       <button type="button" id="clearAgesBtn" class="place-btn" disabled>Zrušit ruční výběr věků</button>
     </div>
     <div class="mush-list" id="mushList"></div>
