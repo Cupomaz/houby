@@ -16,6 +16,8 @@ const $ = (id) => document.getElementById(id);
 const statusEl = $("status");
 const opSlider = $("opSlider");
 const opVal = $("opVal");
+const selectionSummary = $("selectionSummary");
+const clearSelectionBtn = $("clearSelectionBtn");
 
 const listView = $("mushroomListView");
 const detailView = $("mushroomDetailView");
@@ -28,9 +30,12 @@ const viewPlacesBtn = $("viewPlacesBtn");
 const placesListView = $("placesListView");
 const placeDetailView = $("placeDetailView");
 
-let currentLayer = null;
-let currentAge = null;
+let currentLayers = [];
 let currentView = "mushrooms"; // "mushrooms" | "places"
+let selectedMushrooms = new Set(); // názvy vybraných hub
+const mushroomsByName = new Map();
+const ageGeojsonCache = new Map();
+let layerRequestId = 0;
 
 function escapeHtml(text) {
   const div = document.createElement("div");
@@ -112,56 +117,145 @@ function onEachFeature(feature, layer) {
 
 function setOpacity(v) {
   opVal.textContent = v;
-  if (currentLayer) {
-    currentLayer.eachLayer((l) => l.setStyle({ fillOpacity: v / 100 }));
-  }
+  currentLayers.forEach((layer) => {
+    layer.eachLayer((l) => l.setStyle({ fillOpacity: v / 100 }));
+  });
 }
 
-function removeLayer() {
-  if (currentLayer) {
-    map.removeLayer(currentLayer);
-    currentLayer = null;
-  }
-  currentAge = null;
+function removeLayers() {
+  currentLayers.forEach((layer) => map.removeLayer(layer));
+  currentLayers = [];
 }
 
-/* Načte a zobrazí vrstvu pro daný věk lesa. */
-function showAgeLayer(age, label) {
-  currentAge = age;
-  if (currentLayer) {
-    map.removeLayer(currentLayer);
-    currentLayer = null;
+function getSelectedAges() {
+  const ages = new Set();
+  selectedMushrooms.forEach((name) => {
+    const m = mushroomsByName.get(name);
+    if (m && Number.isInteger(m.forest_age_index)) {
+      ages.add(m.forest_age_index);
+    }
+  });
+  return [...ages].sort((a, b) => a - b);
+}
+
+function getActiveAges() {
+  return getSelectedAges();
+}
+
+function loadAgeGeojson(age) {
+  if (ageGeojsonCache.has(age)) {
+    return Promise.resolve(ageGeojsonCache.get(age));
   }
-  statusEl.textContent = "Načítám…";
-  statusEl.classList.remove("empty");
-  fetch(`/data/age_${age}.geojson`)
+  return fetch(`/data/age_${age}.geojson`)
     .then((r) => {
-      if (!r.ok) return { type: "FeatureCollection", features: [] };
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return r.json();
     })
     .then((geojson) => {
-      currentLayer = L.geoJSON(geojson, {
-        style: styleFor,
-        onEachFeature: onEachFeature,
-      }).addTo(map);
-      const n = geojson.features.length;
-      if (n === 0) {
+      ageGeojsonCache.set(age, geojson);
+      return geojson;
+    });
+}
+
+/* Načte a zobrazí vrstvy pro všechny aktivní věky lesa. */
+function refreshMapLayers() {
+  const ages = getActiveAges();
+  const requestId = ++layerRequestId;
+  removeLayers();
+
+  if (ages.length === 0) {
+    statusEl.textContent = selectedMushrooms.size
+      ? ""
+      : "Vyberte alespoň jednu houbu.";
+    statusEl.classList.remove("empty");
+    return;
+  }
+
+  statusEl.textContent = "Načítám…";
+  statusEl.classList.remove("empty");
+
+  Promise.allSettled(ages.map((age) => loadAgeGeojson(age)))
+    .then((results) => {
+      if (requestId !== layerRequestId) return;
+
+      let failed = 0;
+      let empty = 0;
+      let totalFeatures = 0;
+
+      results.forEach((result, i) => {
+        const age = ages[i];
+        if (result.status === "rejected") {
+          failed += 1;
+          console.error(`Nepodařilo se načíst data pro věk ${age}:`, result.reason);
+          return;
+        }
+        const geojson = result.value;
+        const features = Array.isArray(geojson.features) ? geojson.features : [];
+        const n = features.length;
+        totalFeatures += n;
+        if (n === 0) {
+          empty += 1;
+          return;
+        }
+        const layer = L.geoJSON(geojson, {
+          style: styleFor,
+          onEachFeature: onEachFeature,
+        }).addTo(map);
+        currentLayers.push(layer);
+      });
+
+      if (failed > 0) {
+        statusEl.textContent = "Chyba při načítání dat.";
+        statusEl.classList.add("empty");
+      } else if (empty > 0 && totalFeatures === 0) {
         statusEl.textContent = "Načítání selhalo.";
         statusEl.classList.add("empty");
       } else {
         statusEl.textContent = "";
         statusEl.classList.remove("empty");
       }
-    })
-    .catch((err) => {
-      statusEl.textContent = "Chyba při načítání dat.";
-      statusEl.classList.add("empty");
-      console.error(err);
     });
 }
 
+function countLabel(count) {
+  if (count === 1) return "1 houba";
+  if (count >= 2 && count <= 4) return `${count} houby`;
+  return `${count} hub`;
+}
+
+function updateSelectionUI() {
+  mushListEl.querySelectorAll(".mush-card").forEach((card) => {
+    const selected = selectedMushrooms.has(card.dataset.name);
+    card.classList.toggle("selected", selected);
+    card.setAttribute("aria-checked", selected ? "true" : "false");
+    const checkbox = card.querySelector(".mush-select");
+    if (checkbox) checkbox.checked = selected;
+  });
+
+  const count = selectedMushrooms.size;
+  selectionSummary.textContent = count === 0
+    ? "Vyberte jednu nebo více hub."
+    : `Vybráno: ${countLabel(count)}`;
+  clearSelectionBtn.style.display = count > 0 ? "inline-block" : "none";
+}
+
+function toggleMushroom(m) {
+  if (selectedMushrooms.has(m.name)) {
+    selectedMushrooms.delete(m.name);
+  } else {
+    selectedMushrooms.add(m.name);
+  }
+  updateSelectionUI();
+  refreshMapLayers();
+}
+
+function clearSelection() {
+  selectedMushrooms.clear();
+  updateSelectionUI();
+  refreshMapLayers();
+}
+
 function showMushroom(m) {
-  showAgeLayer(m.forest_age_index, m.name);
   mushDetailEl.innerHTML = `
     <img src="/static/${escapeHtml(m.image_url)}" alt="${escapeHtml(m.name)}" class="mush-img" />
     <h3>${escapeHtml(m.name)}</h3>
@@ -179,9 +273,6 @@ function showMushroom(m) {
 }
 
 function backToList() {
-  removeLayer();
-  statusEl.textContent = "";
-  statusEl.classList.remove("empty");
   mushDetailEl.innerHTML = "";
   listView.style.display = "block";
   detailView.style.display = "none";
@@ -190,16 +281,38 @@ function backToList() {
 function buildMushroomMenu(mushrooms) {
   mushListEl.innerHTML = "";
   mushrooms.forEach((m) => {
-    const card = document.createElement("button");
-    card.type = "button";
+    mushroomsByName.set(m.name, m);
+
+    const card = document.createElement("div");
     card.className = "mush-card";
-    card.onclick = () => showMushroom(m);
+    card.dataset.name = m.name;
+    card.tabIndex = 0;
+    card.setAttribute("role", "checkbox");
+    card.setAttribute("aria-checked", "false");
     card.innerHTML = `
+      <input type="checkbox" class="mush-select" tabindex="-1" aria-hidden="true" />
       <img src="/static/${escapeHtml(m.image_url)}" alt="${escapeHtml(m.name)}" class="mush-card-img" />
       <div class="mush-card-body">
         <div class="mush-card-name">${escapeHtml(m.name)}</div>
+        <button type="button" class="mush-detail-btn">Detail</button>
       </div>
     `;
+
+    const detailBtn = card.querySelector(".mush-detail-btn");
+    detailBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      showMushroom(m);
+    });
+
+    card.addEventListener("click", () => toggleMushroom(m));
+    card.addEventListener("keydown", (e) => {
+      if (e.target !== card) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleMushroom(m);
+      }
+    });
+
     const cardImg = card.querySelector(".mush-card-img");
     if (cardImg) {
       cardImg.addEventListener("error", () => {
@@ -208,6 +321,7 @@ function buildMushroomMenu(mushrooms) {
     }
     mushListEl.appendChild(card);
   });
+  updateSelectionUI();
 }
 
 // --- View switching (top bar tabs) ---
@@ -259,6 +373,7 @@ map.on("click", (e) => {
 
 opSlider.addEventListener("input", (e) => setOpacity(e.target.value));
 backBtn.addEventListener("click", backToList);
+clearSelectionBtn.addEventListener("click", clearSelection);
 
 viewMushroomsBtn.addEventListener("click", showMushroomsView);
 viewPlacesBtn.addEventListener("click", showPlacesView);
@@ -270,7 +385,7 @@ fetch("/api/meta")
   .then((meta) => {
     const [w, s, e, n] = meta.mushBounds;
     map.fitBounds([[s, w], [n, e]], { padding: [40, 40] });
-    statusEl.textContent = "Připraveno — vyberte houbu.";
+    statusEl.textContent = "Připraveno — vyberte jednu nebo více hub.";
   })
   .catch((err) => {
     statusEl.textContent = "Nepodařilo se načíst metadata.";
