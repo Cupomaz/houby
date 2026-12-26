@@ -83,7 +83,32 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
 .mush-view { display: flex; flex-direction: column; gap: 8px; }
 .mush-list { display: flex; flex-direction: column; gap: 6px; }
 .selection-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 8px 0; }
-.selection-summary { margin: 0; }
+.selection-summary { margin: 0; line-height: 1.4; }
+.advanced-toggle {
+  width: 100%;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  text-align: left;
+  background: #f8fafb;
+  border: 1px solid #cddfe4;
+  border-radius: 6px;
+  color: #1a4a2f;
+  cursor: pointer;
+}
+.advanced-toggle:hover { background: #eef6f0; border-color: #1a4a2f; }
+.advanced-panel {
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 1px solid #cddfe4;
+  border-radius: 6px;
+  background: #fafafa;
+}
+.advanced-panel .hint { margin: 0 0 6px 0; }
+.age-options { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.age-option { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #333; cursor: pointer; }
+.age-checkbox { width: 15px; height: 15px; accent-color: #1a4a2f; cursor: pointer; }
+.advanced-panel .place-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .mush-card {
   display: flex;
   gap: 8px;

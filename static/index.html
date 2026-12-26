@@ -24,6 +24,14 @@
       <p id="selectionSummary" class="hint selection-summary">Vyberte jednu nebo více hub.</p>
       <button type="button" id="clearSelectionBtn" class="place-btn" style="display:none;">Zrušit výběr</button>
     </div>
+    <button type="button" id="advancedToggleBtn" class="advanced-toggle" aria-expanded="false" aria-controls="advancedPanel">
+      Pokročilé: výběr věku lesa ▾
+    </button>
+    <div id="advancedPanel" class="advanced-panel" style="display:none;">
+      <p class="hint">Vyberte věky lesa přímo. Ruční výběr má přednost před věkem odvozeným z vybraných hub.</p>
+      <div id="ageOptions" class="age-options"></div>
+      <button type="button" id="clearAgesBtn" class="place-btn" disabled>Zrušit ruční výběr věků</button>
+    </div>
     <div class="mush-list" id="mushList"></div>
     <div class="opacity">
       <label>Průhlednost vrstvu <span id="opValue"><span id="opVal">100</span>%</span></label>

@@ -18,6 +18,10 @@ const opSlider = $("opSlider");
 const opVal = $("opVal");
 const selectionSummary = $("selectionSummary");
 const clearSelectionBtn = $("clearSelectionBtn");
+const advancedToggleBtn = $("advancedToggleBtn");
+const advancedPanel = $("advancedPanel");
+const ageOptions = $("ageOptions");
+const clearAgesBtn = $("clearAgesBtn");
 
 const listView = $("mushroomListView");
 const detailView = $("mushroomDetailView");
@@ -33,6 +37,7 @@ const placeDetailView = $("placeDetailView");
 let currentLayers = [];
 let currentView = "mushrooms"; // "mushrooms" | "places"
 let selectedMushrooms = new Set(); // názvy vybraných hub
+let manualAges = new Set(); // ručně vybrané věky lesa
 const mushroomsByName = new Map();
 const ageGeojsonCache = new Map();
 let layerRequestId = 0;
@@ -139,6 +144,9 @@ function getSelectedAges() {
 }
 
 function getActiveAges() {
+  if (manualAges.size > 0) {
+    return [...manualAges].sort((a, b) => a - b);
+  }
   return getSelectedAges();
 }
 
@@ -233,10 +241,22 @@ function updateSelectionUI() {
   });
 
   const count = selectedMushrooms.size;
-  selectionSummary.textContent = count === 0
-    ? "Vyberte jednu nebo více hub."
-    : `Vybráno: ${countLabel(count)}`;
+  if (manualAges.size > 0) {
+    const labels = [...manualAges]
+      .sort((a, b) => a - b)
+      .map((age) => FOREST_LABELS[age] || String(age))
+      .join(", ");
+    selectionSummary.textContent = `Ruční výběr věku lesa: ${labels}`;
+  } else if (count === 0) {
+    selectionSummary.textContent = "Vyberte jednu nebo více hub.";
+  } else {
+    selectionSummary.textContent = `Vybráno: ${countLabel(count)}`;
+  }
   clearSelectionBtn.style.display = count > 0 ? "inline-block" : "none";
+  clearAgesBtn.disabled = manualAges.size === 0;
+  ageOptions.querySelectorAll(".age-checkbox").forEach((checkbox) => {
+    checkbox.checked = manualAges.has(Number(checkbox.value));
+  });
 }
 
 function toggleMushroom(m) {
@@ -251,6 +271,54 @@ function toggleMushroom(m) {
 
 function clearSelection() {
   selectedMushrooms.clear();
+  updateSelectionUI();
+  refreshMapLayers();
+}
+
+function buildAgeOptions() {
+  ageOptions.innerHTML = "";
+  Object.keys(FOREST_LABELS)
+    .map(Number)
+    .sort((a, b) => a - b)
+    .forEach((age) => {
+      const label = document.createElement("label");
+      label.className = "age-option";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.className = "age-checkbox";
+      checkbox.value = String(age);
+      checkbox.addEventListener("change", () => {
+        if (checkbox.checked) {
+          manualAges.add(age);
+        } else {
+          manualAges.delete(age);
+        }
+        updateSelectionUI();
+        refreshMapLayers();
+      });
+
+      const text = document.createElement("span");
+      text.textContent = FOREST_LABELS[age];
+
+      label.appendChild(checkbox);
+      label.appendChild(text);
+      ageOptions.appendChild(label);
+    });
+  updateSelectionUI();
+}
+
+function toggleAdvancedPanel() {
+  const isOpen = advancedPanel.style.display !== "none";
+  advancedPanel.style.display = isOpen ? "none" : "block";
+  advancedToggleBtn.setAttribute("aria-expanded", isOpen ? "false" : "true");
+  advancedToggleBtn.textContent = isOpen
+    ? "Pokročilé: výběr věku lesa ▾"
+    : "Pokročilé: výběr věku lesa ▴";
+}
+
+function clearManualAges() {
+  manualAges.clear();
   updateSelectionUI();
   refreshMapLayers();
 }
@@ -374,11 +442,15 @@ map.on("click", (e) => {
 opSlider.addEventListener("input", (e) => setOpacity(e.target.value));
 backBtn.addEventListener("click", backToList);
 clearSelectionBtn.addEventListener("click", clearSelection);
+advancedToggleBtn.addEventListener("click", toggleAdvancedPanel);
+clearAgesBtn.addEventListener("click", clearManualAges);
 
 viewMushroomsBtn.addEventListener("click", showMushroomsView);
 viewPlacesBtn.addEventListener("click", showPlacesView);
 
 // --- Init ---
+
+buildAgeOptions();
 
 fetch("/api/meta")
   .then((r) => r.json())
