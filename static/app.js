@@ -38,7 +38,6 @@ const viewPlacesBtn = $("viewPlacesBtn");
 const placesListView = $("placesListView");
 const placeDetailView = $("placeDetailView");
 
-let currentLayers = [];
 let currentView = "mushrooms"; // "mushrooms" | "places"
 let selectedMushrooms = new Set(); // názvy vybraných hub
 let manualRangeActive = false; // zda je aktivní ruční výběr rozsahu věku lesa
@@ -46,6 +45,8 @@ let manualAgeMin = 0;
 let manualAgeMax = 7;
 const mushroomsByName = new Map();
 const ageGeojsonCache = new Map();
+const ageLayerCache = new Map();
+const activeLayers = new Map();
 let layerRequestId = 0;
 
 function escapeHtml(text) {
@@ -128,14 +129,14 @@ function onEachFeature(feature, layer) {
 
 function setOpacity(v) {
   opVal.textContent = v;
-  currentLayers.forEach((layer) => {
+  activeLayers.forEach((layer) => {
     layer.eachLayer((l) => l.setStyle({ fillOpacity: v / 100 }));
   });
 }
 
-function removeLayers() {
-  currentLayers.forEach((layer) => map.removeLayer(layer));
-  currentLayers = [];
+function applyLayerOpacity(layer) {
+  const opacity = opSlider.value / 100;
+  layer.eachLayer((l) => l.setStyle({ fillOpacity: opacity }));
 }
 
 function getSelectedAges() {
@@ -175,11 +176,32 @@ function loadAgeGeojson(age) {
     });
 }
 
-/* Načte a zobrazí vrstvy pro všechny aktivní věky lesa. */
+function buildAgeLayer(age, geojson) {
+  const features = Array.isArray(geojson.features) ? geojson.features : [];
+  if (features.length === 0) {
+    ageLayerCache.set(age, null);
+    return null;
+  }
+  const layer = L.geoJSON(geojson, {
+    style: styleFor,
+    onEachFeature: onEachFeature,
+  });
+  ageLayerCache.set(age, layer);
+  return layer;
+}
+
+/* Zobrazí vrstvy pro aktivní věky lesa; již načtené vrstvy znovu nepřekresluje. */
 function refreshMapLayers() {
   const ages = getActiveAges();
   const requestId = ++layerRequestId;
-  removeLayers();
+  const requestedAges = new Set(ages);
+
+  activeLayers.forEach((layer, age) => {
+    if (!requestedAges.has(age)) {
+      map.removeLayer(layer);
+      activeLayers.delete(age);
+    }
+  });
 
   if (ages.length === 0) {
     statusEl.textContent = selectedMushrooms.size
@@ -189,43 +211,68 @@ function refreshMapLayers() {
     return;
   }
 
+  const missing = [];
+  ages.forEach((age) => {
+    if (activeLayers.has(age)) return;
+    if (ageLayerCache.has(age)) {
+      const cachedLayer = ageLayerCache.get(age);
+      if (cachedLayer) {
+        applyLayerOpacity(cachedLayer);
+        cachedLayer.addTo(map);
+        activeLayers.set(age, cachedLayer);
+      }
+      return;
+    }
+    if (ageGeojsonCache.has(age)) {
+      const layer = buildAgeLayer(age, ageGeojsonCache.get(age));
+      if (layer) {
+        applyLayerOpacity(layer);
+        layer.addTo(map);
+        activeLayers.set(age, layer);
+      }
+      return;
+    }
+    missing.push(age);
+  });
+
+  if (missing.length === 0) {
+    if (activeLayers.size === 0) {
+      statusEl.textContent = "Načítání selhalo.";
+      statusEl.classList.add("empty");
+    } else {
+      statusEl.textContent = "";
+      statusEl.classList.remove("empty");
+    }
+    return;
+  }
+
   statusEl.textContent = "Načítám…";
   statusEl.classList.remove("empty");
 
-  Promise.allSettled(ages.map((age) => loadAgeGeojson(age)))
+  Promise.allSettled(missing.map((age) => loadAgeGeojson(age)))
     .then((results) => {
       if (requestId !== layerRequestId) return;
 
       let failed = 0;
-      let empty = 0;
-      let totalFeatures = 0;
-
       results.forEach((result, i) => {
-        const age = ages[i];
+        const age = missing[i];
         if (result.status === "rejected") {
           failed += 1;
           console.error(`Nepodařilo se načíst data pro věk ${age}:`, result.reason);
           return;
         }
-        const geojson = result.value;
-        const features = Array.isArray(geojson.features) ? geojson.features : [];
-        const n = features.length;
-        totalFeatures += n;
-        if (n === 0) {
-          empty += 1;
-          return;
+        const layer = buildAgeLayer(age, result.value);
+        if (layer) {
+          applyLayerOpacity(layer);
+          layer.addTo(map);
+          activeLayers.set(age, layer);
         }
-        const layer = L.geoJSON(geojson, {
-          style: styleFor,
-          onEachFeature: onEachFeature,
-        }).addTo(map);
-        currentLayers.push(layer);
       });
 
       if (failed > 0) {
         statusEl.textContent = "Chyba při načítání dat.";
         statusEl.classList.add("empty");
-      } else if (empty > 0 && totalFeatures === 0) {
+      } else if (activeLayers.size === 0) {
         statusEl.textContent = "Načítání selhalo.";
         statusEl.classList.add("empty");
       } else {
@@ -296,12 +343,19 @@ function ageRangeValueLabel(age) {
   return FOREST_LABELS[age] || String(age);
 }
 
-function setManualRange(min, max) {
-  manualAgeMin = Math.max(0, Math.min(7, Number(min)));
-  manualAgeMax = Math.max(0, Math.min(7, Number(max)));
+function updateManualRangeFromInputs(changedHandle) {
+  let min = Number(ageRangeMin.value);
+  let max = Number(ageRangeMax.value);
+  if (min > max) {
+    if (changedHandle === "min") {
+      min = max;
+    } else {
+      max = min;
+    }
+  }
+  manualAgeMin = Math.max(0, Math.min(7, min));
+  manualAgeMax = Math.max(0, Math.min(7, max));
   manualRangeActive = true;
-  updateSelectionUI();
-  refreshMapLayers();
 }
 
 function toggleAdvancedPanel() {
@@ -443,13 +497,20 @@ clearSelectionBtn.addEventListener("click", clearSelection);
 advancedToggleBtn.addEventListener("click", toggleAdvancedPanel);
 clearAgesBtn.addEventListener("click", clearManualAges);
 
-ageRangeMin.addEventListener("input", () => {
-  const min = Math.min(Number(ageRangeMin.value), Number(ageRangeMax.value));
-  setManualRange(min, Number(ageRangeMax.value));
+function handleRangeInput(changedHandle) {
+  updateManualRangeFromInputs(changedHandle);
+  updateSelectionUI();
+}
+
+ageRangeMin.addEventListener("input", () => handleRangeInput("min"));
+ageRangeMin.addEventListener("change", () => {
+  handleRangeInput("min");
+  refreshMapLayers();
 });
-ageRangeMax.addEventListener("input", () => {
-  const max = Math.max(Number(ageRangeMax.value), Number(ageRangeMin.value));
-  setManualRange(Number(ageRangeMin.value), max);
+ageRangeMax.addEventListener("input", () => handleRangeInput("max"));
+ageRangeMax.addEventListener("change", () => {
+  handleRangeInput("max");
+  refreshMapLayers();
 });
 
 viewMushroomsBtn.addEventListener("click", showMushroomsView);
