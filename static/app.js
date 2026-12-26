@@ -6,7 +6,7 @@ const FOREST_LABELS = {
   4: "81–100 let", 5: "101–120 let", 6: "121–140 let", 7: "141 a více let",
 };
 
-const map = L.map("map", { zoomControl: true }).setView([49.75, 15.45], 7);
+const map = L.map("map", { zoomControl: true, preferCanvas: true }).setView([49.75, 15.45], 7);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
   attribution: "© OpenStreetMap contributors",
@@ -45,6 +45,7 @@ let manualAgeMin = 0;
 let manualAgeMax = 7;
 const mushroomsByName = new Map();
 const ageGeojsonCache = new Map();
+const ageGeojsonPromises = new Map();
 const ageLayerCache = new Map();
 const activeLayers = new Map();
 let layerRequestId = 0;
@@ -165,15 +166,64 @@ function loadAgeGeojson(age) {
   if (ageGeojsonCache.has(age)) {
     return Promise.resolve(ageGeojsonCache.get(age));
   }
-  return fetch(`/data/age_${age}.geojson`)
+  if (ageGeojsonPromises.has(age)) {
+    return ageGeojsonPromises.get(age);
+  }
+  const promise = fetch(`/data/age_${age}.geojson`)
     .then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return r.json();
     })
     .then((geojson) => {
       ageGeojsonCache.set(age, geojson);
+      ageGeojsonPromises.delete(age);
       return geojson;
+    })
+    .catch((err) => {
+      ageGeojsonPromises.delete(age);
+      throw err;
     });
+  ageGeojsonPromises.set(age, promise);
+  return promise;
+}
+
+function scheduleIdle(callback) {
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(callback, { timeout: 1000 });
+  } else {
+    window.setTimeout(callback, 30);
+  }
+}
+
+function prefetchAgeLayers() {
+  const ages = Object.keys(FOREST_LABELS)
+    .map(Number)
+    .sort((a, b) => a - b);
+  const buildQueue = [];
+  let building = false;
+
+  function drainBuildQueue() {
+    if (building) return;
+    const age = buildQueue.shift();
+    if (age === undefined) return;
+    building = true;
+    scheduleIdle(() => {
+      if (!ageLayerCache.has(age) && ageGeojsonCache.has(age)) {
+        buildAgeLayer(age, ageGeojsonCache.get(age));
+      }
+      building = false;
+      drainBuildQueue();
+    });
+  }
+
+  ages.forEach((age) => {
+    loadAgeGeojson(age)
+      .then(() => {
+        buildQueue.push(age);
+        drainBuildQueue();
+      })
+      .catch(() => {});
+  });
 }
 
 function buildAgeLayer(age, geojson) {
@@ -261,8 +311,10 @@ function refreshMapLayers() {
           console.error(`Nepodařilo se načíst data pro věk ${age}:`, result.reason);
           return;
         }
-        const layer = buildAgeLayer(age, result.value);
-        if (layer) {
+        const layer = ageLayerCache.has(age)
+          ? ageLayerCache.get(age)
+          : buildAgeLayer(age, result.value);
+        if (layer && !activeLayers.has(age)) {
           applyLayerOpacity(layer);
           layer.addTo(map);
           activeLayers.set(age, layer);
@@ -519,6 +571,7 @@ viewPlacesBtn.addEventListener("click", showPlacesView);
 // --- Init ---
 
 updateSelectionUI();
+scheduleIdle(prefetchAgeLayers);
 
 fetch("/api/meta")
   .then((r) => r.json())
