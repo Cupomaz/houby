@@ -285,6 +285,8 @@ placeEditBtn.addEventListener("click", () => {
   placeDeleteBtn.style.display = "none";
   placeEditForm.style.display = "block";
   placeEditMessage.style.display = "none";
+  placeEditSaveBtn.disabled = false;
+  placeEditSaveBtn.textContent = "Uložit";
 
   apiRequest(`/api/places/${selectedPlaceId}`)
     .then((data) => {
@@ -409,6 +411,8 @@ function openHarvestForm(entry) {
   placeHarvestForm.style.display = "flex";
   placeHarvestAddBtn.style.display = "none";
   placeHarvestMessage.style.display = "none";
+  placeHarvestSaveBtn.disabled = false;
+  placeHarvestSaveBtn.textContent = "Uložit";
   if (entry) {
     placeHarvestEntryId.value = entry.id;
     placeHarvestDate.value = entry.date || "";
@@ -427,6 +431,8 @@ function closeHarvestForm() {
   placeHarvestForm.style.display = "none";
   placeHarvestAddBtn.style.display = "inline-block";
   placeHarvestMessage.style.display = "none";
+  placeHarvestSaveBtn.disabled = false;
+  placeHarvestSaveBtn.textContent = "Uložit";
   placeHarvestEntryId.value = "";
   placeHarvestDate.value = "";
   placeHarvestRating.value = "3";
