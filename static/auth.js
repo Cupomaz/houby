@@ -15,6 +15,19 @@ const authMessage = el("authMessage");
 const userDisplay = el("userDisplay");
 const loginBtn = el("loginBtn");
 const registerBtn = el("registerBtn");
+const authModal = el("authModal");
+const accountStrip = el("accountStrip");
+
+const FOCUSABLE_SELECTOR = [
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "a[href]",
+  "[tabindex]:not([tabindex='-1'])",
+].join(",");
+
+let lastFocusedBeforeModal = null;
 
 function showMessage(text, kind = "error") {
   authMessage.textContent = text;
@@ -25,6 +38,82 @@ function clearMessage() {
   authMessage.textContent = "";
   authMessage.className = "auth-message";
 }
+
+function getModalFocusable() {
+  return Array.from(authModal.querySelectorAll(FOCUSABLE_SELECTOR))
+    .filter((node) => node.offsetParent !== null);
+}
+
+function resetAuthModalView() {
+  loginForm.style.display = "block";
+  registerForm.style.display = "none";
+  toggleAuthBtn.textContent = "Vytvořit nový účet";
+  clearMessage();
+}
+
+function openAuthModal() {
+  const wasHidden = authModal.hidden;
+  if (wasHidden) {
+    lastFocusedBeforeModal = document.activeElement;
+  }
+  authModal.hidden = false;
+  resetAuthModalView();
+  if (wasHidden || !authModal.contains(document.activeElement)) {
+    const firstInput = el("loginEmail");
+    if (firstInput) firstInput.focus();
+  }
+}
+
+function closeAuthModal() {
+  if (authModal.hidden) return;
+  const focusWasInside = authModal.contains(document.activeElement);
+  authModal.hidden = true;
+  const previous = lastFocusedBeforeModal;
+  lastFocusedBeforeModal = null;
+  if (previous && previous !== document.body && document.contains(previous) && previous.offsetParent !== null) {
+    previous.focus();
+  } else if (focusWasInside) {
+    const mushroomsTab = el("viewMushroomsBtn");
+    if (mushroomsTab) mushroomsTab.focus();
+  }
+}
+
+// Focus trap: the modal cannot be dismissed via Escape/backdrop and blocks the app.
+document.addEventListener("keydown", (event) => {
+  if (authModal.hidden) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    return;
+  }
+  if (event.key !== "Tab") return;
+
+  const focusable = getModalFocusable();
+  if (!focusable.length) {
+    event.preventDefault();
+    authModal.focus();
+    return;
+  }
+
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  const active = document.activeElement;
+
+  if (event.shiftKey) {
+    if (active === first || !authModal.contains(active)) {
+      event.preventDefault();
+      last.focus();
+    }
+  } else if (active === last || !authModal.contains(active)) {
+    event.preventDefault();
+    first.focus();
+  }
+});
+
+document.addEventListener("focusin", (event) => {
+  if (authModal.hidden || authModal.contains(event.target)) return;
+  const focusable = getModalFocusable();
+  (focusable[0] || authModal).focus();
+});
 
 function setLoading(btn, loading) {
   btn.disabled = loading;
@@ -63,17 +152,13 @@ function updateUI() {
   const loggedIn = !!currentUser;
 
   if (loggedIn) {
-    loginForm.style.display = "none";
-    registerForm.style.display = "none";
-    toggleAuthBtn.style.display = "none";
-    logoutBtn.style.display = "inline-block";
+    closeAuthModal();
+    accountStrip.hidden = false;
     userDisplay.textContent = "Přihlášeno jako " + (currentUser.email || "");
   } else {
-    loginForm.style.display = "block";
-    registerForm.style.display = "none";
-    toggleAuthBtn.style.display = "inline-block";
-    logoutBtn.style.display = "none";
+    accountStrip.hidden = true;
     userDisplay.textContent = "";
+    openAuthModal();
   }
 
   // "Moje místa" tab je viditelné pouze pro přihlášené uživatele.
@@ -97,6 +182,11 @@ async function apiRequest(path, options = {}) {
 
   if (res.status === 401) {
     const err = await res.json().catch(() => ({}));
+    // 401 from /api/auth/login means bad credentials, not an expired session.
+    if (path !== "/api/auth/login") {
+      currentUser = null;
+      updateUI();
+    }
     throw new Error(err.error || "Neautorizováno. Přihlaste se.");
   }
 

@@ -11,6 +11,12 @@
 <div id="map"></div>
 
 <nav class="panel">
+  <!-- Přihlášený účet (zobrazuje se pouze po přihlášení) -->
+  <div id="accountStrip" class="account-strip" hidden>
+    <div id="userDisplay" class="user-display"></div>
+    <button type="button" id="logoutBtn">Odhlásit se</button>
+  </div>
+
   <!-- Top bar: view switcher -->
   <div class="panel-top-bar">
     <button type="button" id="viewMushroomsBtn" class="panel-tab active">Seznam hub</button>
@@ -128,33 +134,36 @@
     </div>
   </div>
 
-  <!-- Účet: přihlášení / registrace / odhlášení (bottom) -->
-  <div id="authSection" class="auth-section">
-    <h3>Účet</h3>
-    <div id="authFormContainer">
-      <form id="loginForm" class="auth-form">
-        <label for="loginEmail">E-mail</label>
-        <input type="email" id="loginEmail" placeholder="e-mail" required autocomplete="email" />
-        <label for="loginPassword">Heslo (min. 10 znaků)</label>
-        <input type="password" id="loginPassword" placeholder="heslo" required autocomplete="current-password" />
-        <button type="submit" id="loginBtn">Přihlásit se</button>
-      </form>
-
-      <form id="registerForm" class="auth-form" style="display: none;">
-        <label for="registerEmail">E-mail</label>
-        <input type="email" id="registerEmail" placeholder="e-mail" required autocomplete="email" />
-        <label for="registerPassword">Heslo (min. 10 znaků)</label>
-        <input type="password" id="registerPassword" placeholder="heslo" required autocomplete="new-password" />
-        <button type="submit" id="registerBtn">Vytvořit účet</button>
-      </form>
-
-      <button type="button" id="toggleAuthBtn">Vytvořit nový účet</button>
-      <button type="button" id="logoutBtn" style="display: none;">Odhlásit se</button>
-    </div>
-    <div id="authMessage" class="auth-message"></div>
-    <div id="userDisplay" class="user-display"></div>
-  </div>
 </nav>
+
+<!-- Modální přihlášení / registrace (nelze zavřít bez přihlášení) -->
+<div id="authModal" class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" tabindex="-1">
+  <div class="auth-modal-card">
+    <div id="authSection" class="auth-section">
+      <h3 id="authModalTitle">Účet</h3>
+      <div id="authFormContainer">
+        <form id="loginForm" class="auth-form">
+          <label for="loginEmail">E-mail</label>
+          <input type="email" id="loginEmail" placeholder="e-mail" required autocomplete="email" />
+          <label for="loginPassword">Heslo (min. 10 znaků)</label>
+          <input type="password" id="loginPassword" placeholder="heslo" required autocomplete="current-password" />
+          <button type="submit" id="loginBtn">Přihlásit se</button>
+        </form>
+
+        <form id="registerForm" class="auth-form" style="display: none;">
+          <label for="registerEmail">E-mail</label>
+          <input type="email" id="registerEmail" placeholder="e-mail" required autocomplete="email" />
+          <label for="registerPassword">Heslo (min. 10 znaků)</label>
+          <input type="password" id="registerPassword" placeholder="heslo" required autocomplete="new-password" />
+          <button type="submit" id="registerBtn">Vytvořit účet</button>
+        </form>
+
+        <button type="button" id="toggleAuthBtn">Vytvořit nový účet</button>
+      </div>
+      <div id="authMessage" class="auth-message"></div>
+    </div>
+  </div>
+</div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/static/app.js"></script>
