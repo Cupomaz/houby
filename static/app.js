@@ -209,7 +209,7 @@ function onEachFeature(feature, layer) {
   layer.bindPopup(
     `<strong>${escapeHtml(p.ageLabel || "lesní vĕk")}</strong><br>` +
     `Výskyt hub: <strong>${escapeHtml(label)}</strong>`,
-    { direction: "auto" }
+    { direction: "auto", autoPanPadding: [12, 12] }
   );
 
   // Add "Uložit místo" button when user is logged in
@@ -666,7 +666,7 @@ function showPlaceDetailView() {
 
 map.on("click", (e) => {
   const { lat, lng } = e.latlng;
-  L.popup({ direction: "auto" })
+  L.popup({ direction: "auto", autoPanPadding: [12, 12] })
     .setLatLng([lat, lng])
     .setContent(
       `<strong>Souřadnice</strong><br>` +

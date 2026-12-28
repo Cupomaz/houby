@@ -559,4 +559,59 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
     padding: 8px 10px;
     font-size: 13px;
   }
+
+  /* Přihlašovací modal a mapové bubliny */
+  .auth-modal {
+    padding:
+      calc(16px + env(safe-area-inset-top))
+      calc(16px + env(safe-area-inset-right))
+      calc(16px + env(safe-area-inset-bottom))
+      calc(16px + env(safe-area-inset-left));
+  }
+  .auth-modal-card {
+    width: min(360px, 100%);
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+  }
+  .auth-section { padding: 18px 16px; }
+  .auth-section h3 { font-size: 18px; }
+  .auth-form { gap: 8px; }
+  .auth-form label { font-size: 13px; }
+  .auth-form input {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 16px;
+    border-radius: 6px;
+  }
+  .auth-form button {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  #toggleAuthBtn { min-height: 44px; margin-right: 0; padding: 10px 14px; font-size: 13px; }
+  .auth-message { font-size: 13px; }
+
+  .leaflet-popup-content-wrapper { font-size: 14px; }
+  .leaflet-popup-content {
+    margin: 12px 14px;
+    padding-right: 30px;
+    max-width: calc(100vw - 76px);
+  }
+  .leaflet-popup-close-button {
+    width: 44px !important;
+    height: 44px !important;
+    line-height: 40px !important;
+    font-size: 24px !important;
+  }
+  .leaflet-popup-content button {
+    min-height: 44px;
+    font-size: 14px !important;
+  }
+  .leaflet-popup-content #savePlaceName {
+    min-height: 44px;
+    padding: 10px 12px !important;
+    font-size: 16px !important;
+    border-radius: 6px !important;
+  }
 }

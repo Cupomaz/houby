@@ -156,7 +156,7 @@ function loadPlaces() {
         marker.bindPopup(
           `<strong>${escapeHtml(place.name)}</strong><br>${place.lat.toFixed(4)}, ${place.lon.toFixed(4)}` +
           (place.species ? `<br>${escapeHtml(place.species)}` : ""),
-          { direction: "auto" }
+          { direction: "auto", autoPanPadding: [12, 12] }
         );
         marker.on("click", () => showPlaceDetail(place));
         placeMarkers.push({ marker, placeId: place.id });
@@ -229,7 +229,10 @@ function setupMapClickSave() {
     btns.appendChild(cancelBtn);
     content.appendChild(btns);
 
-    savePopup = L.popup({ maxWidth: 250 })
+    savePopup = L.popup({
+      maxWidth: Math.min(250, Math.max(180, window.innerWidth - 80)),
+      autoPanPadding: [12, 12],
+    })
       .setLatLng([lat, lng])
       .setContent(content)
       .openOn(map);
