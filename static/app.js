@@ -38,6 +38,138 @@ const viewPlacesBtn = $("viewPlacesBtn");
 const placesListView = $("placesListView");
 const placeDetailView = $("placeDetailView");
 
+// --- Mobilní vysouvací panel ---
+
+const MOBILE_QUERY = window.matchMedia("(max-width: 900px)");
+const menuToggleBtn = $("menuToggleBtn");
+const panelCloseBtn = $("panelCloseBtn");
+const navBackdrop = $("navBackdrop");
+const sidePanel = $("sidePanel");
+const mapEl = $("map");
+const DRAWER_FOCUSABLE_SELECTOR = [
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "a[href]",
+  "[tabindex]:not([tabindex='-1'])",
+].join(",");
+let mobileDrawerOpen = false;
+
+function isAuthModalOpen() {
+  const modal = $("authModal");
+  return !!modal && !modal.hidden;
+}
+
+function getDrawerFocusable() {
+  if (!sidePanel) return [];
+  return Array.from(sidePanel.querySelectorAll(DRAWER_FOCUSABLE_SELECTOR))
+    .filter((node) => node.offsetParent !== null);
+}
+
+function syncZoomControlPosition() {
+  if (!map.zoomControl) return;
+  map.zoomControl.setPosition(MOBILE_QUERY.matches ? "topright" : "topleft");
+}
+
+function setMobileDrawer(open, { restoreFocus = true } = {}) {
+  if (!menuToggleBtn || !sidePanel || !navBackdrop) return;
+  const isMobile = MOBILE_QUERY.matches;
+  const nextOpen = isMobile && open;
+  const focusWasInside = sidePanel.contains(document.activeElement);
+
+  mobileDrawerOpen = nextOpen;
+  sidePanel.classList.toggle("open", nextOpen);
+  navBackdrop.classList.toggle("open", nextOpen);
+  menuToggleBtn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+  menuToggleBtn.setAttribute("aria-label", nextOpen ? "Zavřít nabídku" : "Otevřít nabídku");
+  menuToggleBtn.inert = nextOpen;
+  mapEl.inert = nextOpen;
+  if (nextOpen) {
+    mapEl.setAttribute("aria-hidden", "true");
+  } else {
+    mapEl.removeAttribute("aria-hidden");
+  }
+  document.body.classList.toggle("drawer-open", nextOpen);
+
+  if (isMobile) {
+    sidePanel.inert = !nextOpen;
+    if (nextOpen) {
+      sidePanel.removeAttribute("aria-hidden");
+    } else {
+      sidePanel.setAttribute("aria-hidden", "true");
+    }
+  } else {
+    sidePanel.inert = false;
+    sidePanel.removeAttribute("aria-hidden");
+  }
+
+  if (nextOpen) {
+    if (panelCloseBtn) {
+      panelCloseBtn.focus();
+    } else {
+      const focusable = getDrawerFocusable();
+      if (focusable[0]) focusable[0].focus();
+    }
+  } else if (restoreFocus && focusWasInside && isMobile) {
+    menuToggleBtn.focus();
+  }
+}
+
+function handleMobileLayoutChange() {
+  syncZoomControlPosition();
+  setMobileDrawer(false, { restoreFocus: false });
+}
+
+if (menuToggleBtn) {
+  menuToggleBtn.addEventListener("click", () => setMobileDrawer(true));
+}
+if (panelCloseBtn) {
+  panelCloseBtn.addEventListener("click", () => setMobileDrawer(false));
+}
+if (navBackdrop) {
+  navBackdrop.addEventListener("click", () => setMobileDrawer(false));
+}
+
+document.addEventListener("keydown", (event) => {
+  if (!mobileDrawerOpen || !MOBILE_QUERY.matches) return;
+  if (isAuthModalOpen()) return;
+
+  if (event.key === "Escape") {
+    event.preventDefault();
+    setMobileDrawer(false);
+    return;
+  }
+  if (event.key !== "Tab") return;
+
+  const focusable = getDrawerFocusable();
+  if (!focusable.length) {
+    event.preventDefault();
+    sidePanel.focus();
+    return;
+  }
+
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  const active = document.activeElement;
+
+  if (event.shiftKey) {
+    if (active === first || !sidePanel.contains(active)) {
+      event.preventDefault();
+      last.focus();
+    }
+  } else if (active === last || !sidePanel.contains(active)) {
+    event.preventDefault();
+    first.focus();
+  }
+});
+
+if (typeof MOBILE_QUERY.addEventListener === "function") {
+  MOBILE_QUERY.addEventListener("change", handleMobileLayoutChange);
+} else if (typeof MOBILE_QUERY.addListener === "function") {
+  MOBILE_QUERY.addListener(handleMobileLayoutChange);
+}
+
 let currentView = "mushrooms"; // "mushrooms" | "places"
 let selectedMushrooms = new Set(); // názvy vybraných hub
 let manualRangeActive = false; // zda je aktivní ruční výběr rozsahu věku lesa
@@ -77,7 +209,7 @@ function onEachFeature(feature, layer) {
   layer.bindPopup(
     `<strong>${escapeHtml(p.ageLabel || "lesní vĕk")}</strong><br>` +
     `Výskyt hub: <strong>${escapeHtml(label)}</strong>`,
-    { direction: "auto" }
+    { direction: "auto", autoPanPadding: [12, 12] }
   );
 
   // Add "Uložit místo" button when user is logged in
@@ -534,7 +666,7 @@ function showPlaceDetailView() {
 
 map.on("click", (e) => {
   const { lat, lng } = e.latlng;
-  L.popup({ direction: "auto" })
+  L.popup({ direction: "auto", autoPanPadding: [12, 12] })
     .setLatLng([lat, lng])
     .setContent(
       `<strong>Souřadnice</strong><br>` +
@@ -570,6 +702,8 @@ viewPlacesBtn.addEventListener("click", showPlacesView);
 
 // --- Init ---
 
+syncZoomControlPosition();
+setMobileDrawer(false, { restoreFocus: false });
 updateSelectionUI();
 scheduleIdle(prefetchAgeLayers);
 

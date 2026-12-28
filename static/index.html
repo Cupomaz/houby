@@ -2,7 +2,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Houby × Lesní vĕk — ČR</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="stylesheet" href="/static/style.css" />
@@ -10,7 +10,14 @@
 <body>
 <div id="map"></div>
 
-<nav class="panel">
+<button type="button" id="menuToggleBtn" class="menu-toggle" aria-label="Otevřít nabídku" aria-controls="sidePanel" aria-expanded="false">
+  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+  </svg>
+</button>
+<div id="navBackdrop" class="nav-backdrop" aria-hidden="true"></div>
+
+<nav id="sidePanel" class="panel" tabindex="-1">
   <!-- Přihlášený účet (zobrazuje se pouze po přihlášení) -->
   <div id="accountStrip" class="account-strip" hidden>
     <div id="userDisplay" class="user-display"></div>
@@ -21,6 +28,7 @@
   <div class="panel-top-bar">
     <button type="button" id="viewMushroomsBtn" class="panel-tab active">Seznam hub</button>
     <button type="button" id="viewPlacesBtn" class="panel-tab">Moje místa</button>
+    <button type="button" id="panelCloseBtn" class="panel-close-btn" aria-label="Zavřít nabídku">×</button>
   </div>
 
   <!-- Seznam hub section -->
@@ -57,7 +65,7 @@
     </div>
     <div class="mush-list" id="mushList"></div>
     <div class="opacity">
-      <label>Průhlednost vrstvu <span id="opValue"><span id="opVal">100</span>%</span></label>
+      <label>Průhlednost vrstvy <span id="opValue"><span id="opVal">100</span>%</span></label>
       <input type="range" id="opSlider" min="0" max="100" value="100" />
     </div>
     <div class="legend">
