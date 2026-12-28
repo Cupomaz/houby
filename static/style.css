@@ -59,6 +59,7 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
 
 .opacity { margin: 10px 0; font-size: 13px; }
 .opacity label { display: flex; justify-content: space-between; align-items: center; }
+.opacity input[type=range] { display: block; width: 100%; margin: 6px 0 0; }
 .legend { margin-top: 10px; font-size: 12px; display: none; }
 .panel-section.active .legend { display: block; }
 .legend .swatch { display: inline-block; width: 14px; height: 14px; margin-right: 6px;
