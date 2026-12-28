@@ -508,4 +508,55 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
   .account-strip { padding: 8px 14px; gap: 10px; }
   .account-strip .user-display { font-size: 13px; }
   .account-strip #logoutBtn { min-height: 44px; padding: 8px 12px; font-size: 13px; }
+
+  /* Moje místa a deník sběru */
+  .places-toolbar { flex-wrap: wrap; gap: 8px; }
+  .places-count { font-size: 13px; }
+  .place-card { padding: 10px 12px; }
+  .place-card-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .place-card-name { font-size: 15px; font-weight: 600; color: #1a4a2f; }
+  .place-card-coords { font-size: 12px; }
+  .place-card-species { font-size: 12px; }
+
+  .place-actions,
+  .place-edit-actions,
+  .place-harvest-actions { flex-wrap: wrap; gap: 8px; }
+  .place-actions .place-btn,
+  .place-edit-actions .place-btn,
+  .place-harvest-actions .place-btn { flex: 1 1 110px; }
+
+  .place-edit-form { margin-top: 12px; }
+  .place-edit-form label,
+  .place-harvest-form label { font-size: 13px; margin-top: 4px; }
+  .place-edit-form input[type=text],
+  .place-edit-form textarea,
+  .place-edit-form select,
+  .place-harvest-form input[type=date],
+  .place-harvest-form select,
+  .place-harvest-form textarea {
+    width: 100%;
+    max-width: none;
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 16px;
+    border: 1px solid #cddfe4;
+    border-radius: 6px;
+    background: #fff;
+  }
+  .place-edit-form textarea,
+  .place-harvest-form textarea { min-height: 88px; }
+
+  .place-harvest-section { margin-top: 14px; padding-top: 12px; }
+  .place-harvest-header { align-items: stretch; }
+  .place-harvest-header .place-btn { width: 100%; }
+  #placeHarvestList { gap: 8px; }
+  .place-harvest-entry { flex-wrap: wrap; align-items: flex-start; padding: 10px; gap: 10px; }
+  .place-harvest-entry-info { flex: 1 1 100%; min-width: 0; }
+  .place-harvest-entry-actions { flex-direction: row; flex-wrap: wrap; width: 100%; gap: 6px; }
+  .place-harvest-entry-actions button {
+    flex: 1 1 100px;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
 }

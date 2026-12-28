@@ -144,8 +144,8 @@ function loadPlaces() {
         item.innerHTML = `
           <div class="place-card-body">
             <div class="place-card-name">${escapeHtml(place.name)}</div>
-            <div class="place-card-coords" style="font-size:11px; color:#666;">${place.lat.toFixed(4)}, ${place.lon.toFixed(4)}</div>
-            ${place.species ? `<div class="place-card-species" style="font-size:11px;">${escapeHtml(place.species)}</div>` : ""}
+            <div class="place-card-coords">${place.lat.toFixed(4)}, ${place.lon.toFixed(4)}</div>
+            ${place.species ? `<div class="place-card-species">${escapeHtml(place.species)}</div>` : ""}
           </div>
         `;
         item.onclick = () => showPlaceDetail(place);
