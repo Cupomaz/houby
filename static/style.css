@@ -534,8 +534,10 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
   .place-harvest-form input[type=date],
   .place-harvest-form select,
   .place-harvest-form textarea {
+    box-sizing: border-box;
     width: 100%;
-    max-width: none;
+    min-width: 0;
+    max-width: 100%;
     min-height: 44px;
     padding: 10px 12px;
     font-size: 16px;
@@ -545,6 +547,37 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
   }
   .place-edit-form textarea,
   .place-harvest-form textarea { min-height: 88px; }
+
+  .place-harvest-form {
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .place-harvest-form input[type=date] {
+    display: block;
+    -webkit-appearance: none;
+    appearance: none;
+    line-height: 1.2;
+  }
+  .place-harvest-form input[type=date]::-webkit-date-and-time-value {
+    text-align: left;
+  }
+  .place-harvest-actions {
+    width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+  .place-harvest-actions .place-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 38px;
+    height: auto;
+    padding: 6px 10px;
+    font-size: 13px;
+    line-height: 1.2;
+    -webkit-appearance: none;
+    appearance: none;
+  }
 
   .place-harvest-section { margin-top: 14px; padding-top: 12px; }
   .place-harvest-header { align-items: stretch; }
