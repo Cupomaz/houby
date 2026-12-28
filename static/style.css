@@ -460,4 +460,52 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
   .leaflet-top.leaflet-right { top: env(safe-area-inset-top); right: env(safe-area-inset-right); }
   .leaflet-bottom.leaflet-right { bottom: env(safe-area-inset-bottom); right: env(safe-area-inset-right); }
   .leaflet-bottom.leaflet-left { bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); }
+
+  /* Dotykové ovládání panelu, seznamů a posuvníků */
+  .panel-top-bar { flex-shrink: 0; padding: 4px 4px 4px 14px; }
+  .panel-tab { min-height: 44px; padding: 8px 6px; font-size: 14px; }
+  .panel-section { padding: 12px 14px 24px; -webkit-overflow-scrolling: touch; }
+  .panel h3 { font-size: 17px; }
+  .panel p, .opacity { font-size: 14px; }
+  .panel .hint { font-size: 13px; }
+
+  .place-btn { min-height: 44px; padding: 8px 12px; font-size: 13px; }
+  .back-btn { min-height: 44px; padding: 8px 14px; font-size: 14px; }
+
+  .mush-list { gap: 8px; }
+  .mush-card { min-height: 64px; padding: 10px; gap: 10px; }
+  .mush-card-img { width: 64px; height: 64px; }
+  .mush-card-name { font-size: 15px; }
+  .mush-detail-btn { min-height: 44px; padding: 8px 14px; font-size: 13px; }
+
+  .mush-detail h3 { font-size: 20px; }
+  .mush-detail p { font-size: 14px; line-height: 1.5; }
+  .mush-img { max-height: 45vh; object-fit: contain; }
+
+  .selection-bar { flex-wrap: wrap; gap: 8px; }
+  .advanced-toggle { min-height: 44px; padding: 10px 12px; font-size: 13px; }
+  .age-range-values { flex-wrap: wrap; font-size: 13px; }
+  .age-range-slider { height: 44px; margin: 0 12px; }
+  .age-range-track, .age-range-fill { top: 19px; }
+  .age-range-slider input[type=range] { height: 44px; }
+  .age-range-slider input[type=range]::-webkit-slider-runnable-track { height: 44px; }
+  .age-range-slider input[type=range]::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+    margin-top: 9px;
+  }
+  .age-range-slider input[type=range]::-moz-range-thumb { width: 24px; height: 24px; }
+  .age-range-scale { font-size: 11px; }
+
+  .opacity { margin: 14px 0; }
+  .opacity input[type=range] {
+    width: 100%;
+    height: 36px;
+    accent-color: #1a4a2f;
+  }
+  .legend { font-size: 13px; line-height: 1.7; }
+
+  .account-strip { padding: 8px 14px; gap: 10px; }
+  .account-strip .user-display { font-size: 13px; }
+  .account-strip #logoutBtn { min-height: 44px; padding: 8px 12px; font-size: 13px; }
 }
