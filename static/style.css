@@ -19,7 +19,7 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
 }
 
 .panel-top-bar {
-  display: flex; gap: 0;
+  display: flex; gap: 6px;
   padding: 8px 14px;
   border-bottom: 1px solid #9db0b8;
   background: #f8fafb;
@@ -30,8 +30,8 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
   padding: 8px;
   font-size: 13px;
   background: #fff;
-  border: none;
-  border-bottom: 2px solid transparent;
+  border: 1px solid #9db0b8;
+  border-radius: 4px;
   cursor: pointer;
   color: #333;
   display: flex;
@@ -39,23 +39,10 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
   align-items: center;
 }
 
-.panel-tab:first-child {
-  border-right: 1px solid #9db0b8;
-}
-
 .panel-tab.active {
   background: #1a4a2f;
   color: #fff;
-  border-bottom-color: #1a4a2f;
-}
-
-.panel-tab:first-child {
-  border-right: 1px solid #9db0b8;
-}
-
-.panel-tab.active {
-  background: #1a4a2f;
-  color: #fff;
+  border-color: #1a4a2f;
 }
 
 .panel-tab:hover:not(.active) { background: #eef6f0; }
