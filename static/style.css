@@ -72,6 +72,33 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
 .leaflet-popup-content-wrapper { font-size: 13px; }
 .leaflet-popup-content strong { color: #1a4a2f; }
 
+/* Ovládání vrstvy pravděpodobnosti */
+.probability-control {
+  background: #fff;
+  border: 1px solid #9db0b8;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+.probability-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  background: #fff;
+  color: #1a4a2f;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.probability-toggle:hover { background: #eef6f0; }
+.probability-toggle.active { background: #1a4a2f; color: #fff; }
+.probability-toggle:focus-visible { outline: 2px solid #219b51; outline-offset: 2px; }
+
 /* Seznam hub */
 .mush-view { display: flex; flex-direction: column; gap: 8px; }
 .mush-list { display: flex; flex-direction: column; gap: 6px; }
@@ -460,6 +487,8 @@ body { position: relative; font-family: system-ui, -apple-system, Segoe UI, Robo
   .leaflet-top.leaflet-right { top: env(safe-area-inset-top); right: env(safe-area-inset-right); }
   .leaflet-bottom.leaflet-right { bottom: env(safe-area-inset-bottom); right: env(safe-area-inset-right); }
   .leaflet-bottom.leaflet-left { bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); }
+  .leaflet-top.leaflet-left { top: calc(54px + env(safe-area-inset-top)); left: env(safe-area-inset-left); }
+  .probability-toggle { min-height: 44px; padding: 10px 12px; font-size: 13px; }
 
   /* Dotykové ovládání panelu, seznamů a posuvníků */
   .panel-top-bar { flex-shrink: 0; padding: 4px 4px 4px 14px; }
