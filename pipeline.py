@@ -30,7 +30,8 @@ from config import (
     DATA_DIR, NODATA, MUSH_COLORS, MUSH_HIGH_CLASSES, FOREST_COLORS,
     FOREST_LABELS, MUSH_LABELS, MUSH_WEST, MUSH_SOUTH, MUSH_EAST, MUSH_NORTH,
     TL_X, TL_Y, MATRIX_9_RES, TILE_SIDE_M, VALID_R0, VALID_R1, VALID_C0,
-    VALID_C1, BLANK_FRACTION, MAX_DIST_SQ, TILE_MATRIX, TILE_CACHE_DIR, log,
+    VALID_C1, BLANK_FRACTION, MAX_DIST_SQ, TILE_MATRIX, TILE_CACHE_DIR,
+    PROBABILITY_SOURCE, log,
 )
 from classify import nearest_class, classify_mushroom, fetch_mushroom, is_blank_rgb
 from tiles import load_cached_tile, download_tile_with_retries
@@ -53,6 +54,18 @@ BUILD_STATUS = {
 def _set_status(**kwargs):
     with _status_lock:
         BUILD_STATUS.update(kwargs)
+
+
+def save_probability_snapshot(img, data_dir):
+    """Atomically save the active probability PNG for the frontend overlay."""
+    path = os.path.join(data_dir, "probability.png")
+    tmp_path = path + ".tmp"
+    try:
+        img.save(tmp_path, format="PNG")
+        os.replace(tmp_path, path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
 
 
 def run_build():
@@ -390,14 +403,23 @@ def run_build():
             ages_meta.append({"id": a, "label": FOREST_LABELS[a], "count": len(feats)})
             log.info("age %d (%s): %d polygons", a, FOREST_LABELS[a], len(feats))
 
+        save_probability_snapshot(mush_img, DATA_DIR)
         meta = {
             "timeLabel": time_label,
+            "probabilitySource": PROBABILITY_SOURCE,
             "mushBounds": [MUSH_WEST, MUSH_SOUTH, MUSH_EAST, MUSH_NORTH],
             "matrix": TILE_MATRIX,
             "ages": ages_meta,
         }
-        with open(os.path.join(DATA_DIR, "meta.json"), "w") as f:
-            json.dump(meta, f, indent=2)
+        meta_path = os.path.join(DATA_DIR, "meta.json")
+        meta_tmp_path = meta_path + ".tmp"
+        try:
+            with open(meta_tmp_path, "w") as f:
+                json.dump(meta, f, indent=2)
+            os.replace(meta_tmp_path, meta_path)
+        finally:
+            if os.path.exists(meta_tmp_path):
+                os.remove(meta_tmp_path)
 
         _set_status(status="done", finished_at=time.time(),
                     message="build complete", progress=100, ages=ages_meta)

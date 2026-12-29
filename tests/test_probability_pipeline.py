@@ -1,6 +1,7 @@
 """Tests for probability image loading and classification."""
 import base64
 import io
+import os
 import tempfile
 import unittest
 from unittest import mock
@@ -9,6 +10,7 @@ from PIL import Image
 
 import classify
 import config
+import pipeline
 from config import MUSH_COLORS, NODATA
 
 
@@ -46,6 +48,24 @@ class ProbabilityClassificationTestCase(unittest.TestCase):
         self.assertEqual(img.mode, "RGBA")
         self.assertEqual(img.getpixel((0, 0))[3], 0)
         self.assertEqual(label, "local probability.png")
+
+
+class ProbabilitySnapshotTestCase(unittest.TestCase):
+    def test_save_probability_snapshot_writes_png_and_replaces_old(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "probability.png")
+            with open(target, "wb") as f:
+                f.write(b"old")
+            img = Image.new("RGBA", (2, 1), (0, 0, 0, 0))
+            img.putpixel((1, 0), (33, 155, 81, 255))
+
+            pipeline.save_probability_snapshot(img, tmp)
+
+            with Image.open(target) as saved:
+                self.assertEqual(saved.mode, "RGBA")
+                self.assertEqual(saved.getpixel((0, 0))[3], 0)
+                self.assertEqual(saved.getpixel((1, 0)), (33, 155, 81, 255))
+            self.assertFalse(os.path.exists(target + ".tmp"))
 
 
 class ProbabilitySourceConfigTestCase(unittest.TestCase):

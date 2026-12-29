@@ -18,6 +18,7 @@ import extensions as ext
 import models  # noqa: F401  (ensures User and Place models are registered with SQLAlchemy)
 import auth
 import places
+from config import PROBABILITY_SOURCE
 
 log = logging.getLogger(__name__)
 
@@ -163,8 +164,12 @@ def _data_fresh():
         return False
     try:
         mtime = os.path.getmtime(meta_path)
-        return (time.time() - mtime) < STALE_SECONDS
-    except OSError:
+        if (time.time() - mtime) >= STALE_SECONDS:
+            return False
+        with open(meta_path) as f:
+            meta = json.load(f)
+        return isinstance(meta, dict) and meta.get("probabilitySource") == PROBABILITY_SOURCE
+    except (OSError, ValueError):
         return False
 
 
