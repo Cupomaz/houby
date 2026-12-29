@@ -7,7 +7,10 @@ import requests
 from PIL import Image
 import numpy as np
 
-from config import NODATA, MAX_DIST_SQ, MUSH_COLORS, FOREST_COLORS, CHMI_URL, LOCAL_MUSHROOM_PNG, log
+from config import (
+    NODATA, MAX_DIST_SQ, MUSH_COLORS, FOREST_COLORS, CHMI_URL,
+    LOCAL_MUSHROOM_PNG, PROBABILITY_SOURCE, log,
+)
 
 
 def nearest_class(rgb, colors, max_dist_sq=MAX_DIST_SQ):
@@ -48,11 +51,17 @@ def classify_mushroom(img, colors=MUSH_COLORS):
 
 
 def fetch_mushroom():
-    """Return (PIL Image, timeLabel). Uses local probability.png if present."""
-    if os.path.exists(LOCAL_MUSHROOM_PNG):
+    """Return (PIL Image, timeLabel) from the configured probability source."""
+    if PROBABILITY_SOURCE == "local":
+        if not os.path.exists(LOCAL_MUSHROOM_PNG):
+            raise FileNotFoundError(
+                f"Lokální mapa pravděpodobnosti nebyla nalezena: {LOCAL_MUSHROOM_PNG}"
+            )
         log.info("using local mushroom map %s", LOCAL_MUSHROOM_PNG)
         with Image.open(LOCAL_MUSHROOM_PNG) as img:
             return img.copy(), "local probability.png"
+
+    log.info("fetching mushroom map from CHMI API %s", CHMI_URL)
     r = requests.get(CHMI_URL, timeout=60)
     r.raise_for_status()
     data = r.json()

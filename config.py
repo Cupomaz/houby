@@ -5,6 +5,24 @@ import logging
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 log = logging.getLogger("build")
 
+# --- Probability map source ---
+PROBABILITY_SOURCES = ("chmi", "local")
+DEFAULT_PROBABILITY_SOURCE = "chmi"
+
+
+def parse_probability_source(raw):
+    value = (raw or "").strip().lower()
+    if not value:
+        return DEFAULT_PROBABILITY_SOURCE
+    if value not in PROBABILITY_SOURCES:
+        raise RuntimeError(
+            "Neplatná hodnota PROBABILITY_SOURCE. Povolené hodnoty jsou: chmi, local."
+        )
+    return value
+
+
+PROBABILITY_SOURCE = parse_probability_source(os.environ.get("PROBABILITY_SOURCE"))
+
 # --- External services ---
 CHMI_URL = "https://data-provider.chmi.cz/api/data/rizika/houby"
 WMTS_BASE = "https://geoportal.lesycr.cz/WMTS_LCR/service.svc/get"

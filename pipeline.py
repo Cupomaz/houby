@@ -1,7 +1,7 @@
 """Core build pipeline: mushroom x forest-age intersection GeoJSONs.
 
 Pipeline:
-  1. Read mushroom probability PNG (local probability.png if present, else CHMI API).
+  1. Read mushroom probability PNG from the configured source (CHMI API or local).
   2. Classify mushroom pixels to nearest of 5 colors (classes 0-4).
   3. Download WMTS POROSTLCR tiles at matrix 9 (JTSK:epsg:5514) concurrently.
      Blank/white tiles are skipped. Each non-blank tile is classified to nearest
