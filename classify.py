@@ -35,20 +35,32 @@ def nearest_class(rgb, colors, max_dist_sq=MAX_DIST_SQ):
     return best.reshape(h, w)
 
 
+def classify_mushroom(img, colors=MUSH_COLORS):
+    """Classify a mushroom probability image, preserving alpha as NODATA."""
+    if img.mode not in ("RGB", "RGBA"):
+        has_alpha = "A" in img.getbands() or "transparency" in img.info
+        img = img.convert("RGBA" if has_alpha else "RGB")
+    arr = np.asarray(img)
+    classes = nearest_class(arr[..., :3], colors)
+    if arr.shape[2] == 4:
+        classes[arr[..., 3] == 0] = NODATA
+    return classes
+
+
 def fetch_mushroom():
-    """Return (PIL Image RGB, timeLabel). Uses local probability.png if present."""
+    """Return (PIL Image, timeLabel). Uses local probability.png if present."""
     if os.path.exists(LOCAL_MUSHROOM_PNG):
         log.info("using local mushroom map %s", LOCAL_MUSHROOM_PNG)
-        img = Image.open(LOCAL_MUSHROOM_PNG).convert("RGB")
-        return img, "local probability.png"
+        with Image.open(LOCAL_MUSHROOM_PNG) as img:
+            return img.copy(), "local probability.png"
     r = requests.get(CHMI_URL, timeout=60)
     r.raise_for_status()
     data = r.json()
     b64 = data.get("img", "")
     if b64.startswith("data:image/png;base64,"):
         b64 = b64.split(",", 1)[1]
-    img = Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGB")
-    return img, data.get("timeLabel")
+    with Image.open(io.BytesIO(base64.b64decode(b64))) as img:
+        return img.copy(), data.get("timeLabel")
 
 
 def is_blank(arr, fraction=0.85):

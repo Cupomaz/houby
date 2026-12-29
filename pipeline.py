@@ -32,7 +32,7 @@ from config import (
     TL_X, TL_Y, MATRIX_9_RES, TILE_SIDE_M, VALID_R0, VALID_R1, VALID_C0,
     VALID_C1, BLANK_FRACTION, MAX_DIST_SQ, TILE_MATRIX, TILE_CACHE_DIR, log,
 )
-from classify import nearest_class, fetch_mushroom, is_blank_rgb
+from classify import nearest_class, classify_mushroom, fetch_mushroom, is_blank_rgb
 from tiles import load_cached_tile, download_tile_with_retries
 
 # ---- rebuild status (shared with Flask) ----
@@ -64,9 +64,7 @@ def run_build():
         # 1. Mushroom raster (EPSG:4326)
         mush_img, time_label = fetch_mushroom()
         mw, mh = mush_img.size
-        mush_arr = np.asarray(mush_img)
-        mush_class = nearest_class(mush_arr, MUSH_COLORS)
-        del mush_arr  # no longer needed after classification
+        mush_class = classify_mushroom(mush_img, MUSH_COLORS)
         mush_high = np.isin(mush_class, list(MUSH_HIGH_CLASSES))
         log.info("mushroom map %dx%d px; high-prob (class 3/4) px: %d",
                  mw, mh, int(mush_high.sum()))
