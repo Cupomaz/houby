@@ -19,6 +19,9 @@ const $ = (id) => document.getElementById(id);
 const statusEl = $("status");
 const opSlider = $("opSlider");
 const opVal = $("opVal");
+const probabilityOpacityRow = $("probabilityOpacity");
+const probabilityOpSlider = $("probabilityOpSlider");
+const probabilityOpVal = $("probabilityOpVal");
 const selectionSummary = $("selectionSummary");
 const clearSelectionBtn = $("clearSelectionBtn");
 const advancedToggleBtn = $("advancedToggleBtn");
@@ -292,6 +295,18 @@ function updateProbabilityControlState() {
   probabilityControlButton.title = `${action} vrstvu pravděpodobnosti (zdroj: ${sourceLabel})`;
 }
 
+function setProbabilityOverlayOpacity(value) {
+  const parsed = Number(value);
+  const opacity = Number.isFinite(parsed)
+    ? Math.max(0, Math.min(100, parsed))
+    : PROBABILITY_DEFAULT_OPACITY;
+  probabilityOverlayOpacity = opacity;
+  probabilityOpVal.textContent = String(opacity);
+  if (probabilityOverlay) {
+    probabilityOverlay.setOpacity(opacity / 100);
+  }
+}
+
 function setProbabilityOverlayVisible(visible) {
   if (!probabilityOverlay) return;
   if (visible) {
@@ -301,6 +316,9 @@ function setProbabilityOverlayVisible(visible) {
     map.removeLayer(probabilityOverlay);
   }
   probabilityOverlayVisible = visible;
+  if (probabilityOpacityRow) {
+    probabilityOpacityRow.hidden = !visible;
+  }
   updateProbabilityControlState();
 }
 
@@ -764,6 +782,7 @@ map.on("click", (e) => {
 });
 
 opSlider.addEventListener("input", (e) => setOpacity(e.target.value));
+probabilityOpSlider.addEventListener("input", (e) => setProbabilityOverlayOpacity(e.target.value));
 backBtn.addEventListener("click", backToList);
 clearSelectionBtn.addEventListener("click", clearSelection);
 advancedToggleBtn.addEventListener("click", toggleAdvancedPanel);
@@ -792,6 +811,8 @@ viewPlacesBtn.addEventListener("click", showPlacesView);
 
 syncZoomControlPosition();
 setMobileDrawer(false, { restoreFocus: false });
+probabilityOpSlider.value = String(PROBABILITY_DEFAULT_OPACITY);
+setProbabilityOverlayOpacity(PROBABILITY_DEFAULT_OPACITY);
 updateSelectionUI();
 scheduleIdle(prefetchAgeLayers);
 
