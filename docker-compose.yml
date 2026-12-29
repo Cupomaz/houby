@@ -12,6 +12,8 @@ services:
       - SECRET_KEY=${SECRET_KEY}
       # Adresa databáze (výchozí: SQLite v /app/instance/houby.sqlite).
       - DATABASE_URL=${DATABASE_URL}
+      # Zdroj mapy pravděpodobnosti: chmi (výchozí, API ČHMÚ) nebo local (probability.png).
+      - PROBABILITY_SOURCE=${PROBABILITY_SOURCE:-chmi}
       # Secure flag na session cookie (výchozí true; pro lokální HTTP vývoj false).
       - SESSION_COOKIE_SECURE=${SESSION_COOKIE_SECURE:-true}
       # Počet důvěryhodných reverzních proxy (0 = přímé vystavení).

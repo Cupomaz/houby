@@ -72,13 +72,13 @@ pip install -r requirements.txt
 
 ### Sestavení dat (jednorázově, nebo při aktualizaci mapy hub)
 
-Skript `build.py` stáhne dlaždice lesního stáří z WMTS služby Lesů ČR, přečte mapu pravděpodobnosti hub (`probability.png`, případně z API ČHMÚ), provede průnik a vygeneruje GeoJSON soubory pro každou věkovou třídu lesa.
+Skript `build.py` stáhne dlaždice lesního stáří z WMTS služby Lesů ČR, přečte mapu pravděpodobnosti hub a provede průnik, který vygeneruje GeoJSON soubory pro každou věkovou třídu lesa. Zdroj mapy pravděpodobnosti určuje proměnná `PROBABILITY_SOURCE`: výchozí `chmi` stahuje mapu z API ČHMÚ, hodnota `local` používá soubor `probability.png`.
 
 ```bash
 python build.py
 ```
 
-Výsledky se ukládají do adresáře `data/` (GeoJSON + `meta.json`). Dlaždice WMTS se cacheují do `data/cache/`, takže opakované sestavení je rychlejší.
+Výsledky se ukládají do adresáře `data/` (GeoJSON, `meta.json` a PNG snímek aktivní mapy pravděpodobnosti `probability.png`). Dlaždice WMTS se cacheují do `data/cache/`, takže opakované sestavení je rychlejší.
 
 ### Spuštění webové aplikace
 
@@ -108,6 +108,7 @@ Dva trvalé svazky (volumes):
 |----------|--------|---------|
 | `SECRET_KEY` | **Povinný.** Tajný klíč pro šifrování session a CSRF. Bez něj aplikace neodstartuje. | `docker run -e SECRET_KEY="..."` |
 | `DATABASE_URL` | Adresa databáze (volitelné). Výchozí: SQLite soubor `instance/houby.sqlite`. | `postgresql://user:pass@db/houby` |
+| `PROBABILITY_SOURCE` | Zdroj mapy pravděpodobnosti: `chmi` (výchozí, API ČHMÚ) nebo `local` (soubor `probability.png`). Jiná hodnota zastaví start aplikace. | `chmi` |
 | `SESSION_COOKIE_SECURE` | `true` zapne Secure flag na session cookie (pouze přes HTTPS). Výchozí: `true`. Pro lokální HTTP vývoj lze nastavit `false`. | `true` |
 | `TRUSTED_PROXY_HOPS` | Počet důvěryhodných reverzních proxy před aplikací. Výchozí: `0` (hlavičky `X-Forwarded-*` se ignorují). | `1` |
 | `RATELIMIT_STORAGE_URI` | Úložiště Flask-Limiteru. Výchozí `memory://`; pro více workerů použijte sdílené úložiště. | `redis://localhost:6379` |
@@ -201,6 +202,8 @@ Aplikace poběží na `http://127.0.0.1:5000/`.
 
 Ovládání v prohlížeči (mapa hub)
 
+* Tlačítko „Pravděpodobnost“ na mapě zobrazí nebo skryje vrstvu pravděpodobnosti; zdroj (API ČHMÚ nebo lokální PNG) určuje `PROBABILITY_SOURCE`.
+* Po zapnutí vrstvy pravděpodobnosti se v panelu zobrazí samostatný posuvník „Průhlednost pravděpodobnosti“ (výchozí 60 %).
 * V nabídce vlevo vyberte věkovou třídu lesa (např. "61-80 let"). Zobrazí se pouze plochy, kde současně platí nejvyšší nebo druhý nejvyšší výskyt hub.
 * Posuvník "Průhlednost vrstvy" mění neprůhlednost zobrazené vrstvy.
 * Kliknutím na plochu zobrazíte informační okno s věkovou třídou a třídou pravděpodobnosti hub.
