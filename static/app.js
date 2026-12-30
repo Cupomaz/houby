@@ -1,4 +1,7 @@
 const MUSH_COLOR = { 3: "#86cb66", 4: "#219b51" };
+const PROBABILITY_OVERLAY_URL = "/data/probability.png";
+const PROBABILITY_SOURCE_LABELS = { chmi: "ČHMÚ API", local: "lokální PNG" };
+const PROBABILITY_DEFAULT_OPACITY = 60;
 
 // Lesní vĕk dle indexu (odpovídá souborům age_<id>.geojson a forest_age_index v mushrooms.json)
 const FOREST_LABELS = {
@@ -16,6 +19,9 @@ const $ = (id) => document.getElementById(id);
 const statusEl = $("status");
 const opSlider = $("opSlider");
 const opVal = $("opVal");
+const probabilityOpacityRow = $("probabilityOpacity");
+const probabilityOpSlider = $("probabilityOpSlider");
+const probabilityOpVal = $("probabilityOpVal");
 const selectionSummary = $("selectionSummary");
 const clearSelectionBtn = $("clearSelectionBtn");
 const advancedToggleBtn = $("advancedToggleBtn");
@@ -181,6 +187,12 @@ const ageGeojsonPromises = new Map();
 const ageLayerCache = new Map();
 const activeLayers = new Map();
 let layerRequestId = 0;
+let probabilityOverlay = null;
+let probabilityOverlaySource = null;
+let probabilityOverlayVisible = false;
+let probabilityOverlayOpacity = PROBABILITY_DEFAULT_OPACITY;
+let probabilityControl = null;
+let probabilityControlButton = null;
 
 function escapeHtml(text) {
   const div = document.createElement("div");
@@ -270,6 +282,100 @@ function setOpacity(v) {
 function applyLayerOpacity(layer) {
   const opacity = opSlider.value / 100;
   layer.eachLayer((l) => l.setStyle({ fillOpacity: opacity }));
+}
+
+// --- Vrstva pravděpodobnosti hub ---
+
+function updateProbabilityControlState() {
+  if (!probabilityControlButton) return;
+  const sourceLabel = PROBABILITY_SOURCE_LABELS[probabilityOverlaySource] || probabilityOverlaySource;
+  const action = probabilityOverlayVisible ? "Skrýt" : "Zobrazit";
+  probabilityControlButton.classList.toggle("active", probabilityOverlayVisible);
+  probabilityControlButton.setAttribute("aria-pressed", probabilityOverlayVisible ? "true" : "false");
+  probabilityControlButton.title = `${action} vrstvu pravděpodobnosti (zdroj: ${sourceLabel})`;
+}
+
+function setProbabilityOverlayOpacity(value) {
+  const parsed = Number(value);
+  const opacity = Number.isFinite(parsed)
+    ? Math.max(0, Math.min(100, parsed))
+    : PROBABILITY_DEFAULT_OPACITY;
+  probabilityOverlayOpacity = opacity;
+  probabilityOpVal.textContent = String(opacity);
+  if (probabilityOverlay) {
+    probabilityOverlay.setOpacity(opacity / 100);
+  }
+}
+
+function setProbabilityOverlayVisible(visible) {
+  if (!probabilityOverlay) return;
+  if (visible) {
+    probabilityOverlay.setOpacity(probabilityOverlayOpacity / 100);
+    probabilityOverlay.addTo(map);
+  } else if (map.hasLayer(probabilityOverlay)) {
+    map.removeLayer(probabilityOverlay);
+  }
+  probabilityOverlayVisible = visible;
+  if (probabilityOpacityRow) {
+    probabilityOpacityRow.hidden = !visible;
+  }
+  updateProbabilityControlState();
+}
+
+function createProbabilityControl() {
+  if (probabilityControl) return;
+  const ProbabilityToggleControl = L.Control.extend({
+    options: { position: "topleft" },
+    onAdd() {
+      const container = L.DomUtil.create("div", "probability-control");
+      const button = L.DomUtil.create("button", "probability-toggle", container);
+      button.type = "button";
+      button.textContent = "Pravděpodobnost";
+      button.setAttribute("aria-pressed", "false");
+      L.DomEvent.disableClickPropagation(container);
+      L.DomEvent.disableScrollPropagation(container);
+      button.addEventListener("click", () => {
+        setProbabilityOverlayVisible(!probabilityOverlayVisible);
+      });
+      probabilityControlButton = button;
+      updateProbabilityControlState();
+      return container;
+    },
+    onRemove() {
+      probabilityControlButton = null;
+    },
+  });
+  probabilityControl = new ProbabilityToggleControl();
+  probabilityControl.addTo(map);
+}
+
+function setupProbabilityOverlay(meta) {
+  if (!meta || !Array.isArray(meta.mushBounds) || meta.mushBounds.length !== 4) return;
+  const source = meta.probabilitySource;
+  if (!Object.prototype.hasOwnProperty.call(PROBABILITY_SOURCE_LABELS, source)) return;
+  const [w, s, e, n] = meta.mushBounds;
+  const probe = new Image();
+  probe.onload = () => {
+    if (!probe.naturalWidth || !probe.naturalHeight) return;
+    const pane = map.createPane("probabilityPane");
+    pane.style.zIndex = "350";
+    pane.style.pointerEvents = "none";
+    probabilityOverlaySource = source;
+    probabilityOverlay = L.imageOverlay(
+      PROBABILITY_OVERLAY_URL,
+      [[s, w], [n, e]],
+      {
+        pane: "probabilityPane",
+        opacity: probabilityOverlayOpacity / 100,
+        interactive: false,
+      }
+    );
+    createProbabilityControl();
+  };
+  probe.onerror = () => {
+    console.error("Nepodařilo se načíst vrstvu pravděpodobnosti.");
+  };
+  probe.src = PROBABILITY_OVERLAY_URL;
 }
 
 function getSelectedAges() {
@@ -676,6 +782,7 @@ map.on("click", (e) => {
 });
 
 opSlider.addEventListener("input", (e) => setOpacity(e.target.value));
+probabilityOpSlider.addEventListener("input", (e) => setProbabilityOverlayOpacity(e.target.value));
 backBtn.addEventListener("click", backToList);
 clearSelectionBtn.addEventListener("click", clearSelection);
 advancedToggleBtn.addEventListener("click", toggleAdvancedPanel);
@@ -704,15 +811,21 @@ viewPlacesBtn.addEventListener("click", showPlacesView);
 
 syncZoomControlPosition();
 setMobileDrawer(false, { restoreFocus: false });
+probabilityOpSlider.value = String(PROBABILITY_DEFAULT_OPACITY);
+setProbabilityOverlayOpacity(PROBABILITY_DEFAULT_OPACITY);
 updateSelectionUI();
 scheduleIdle(prefetchAgeLayers);
 
 fetch("/api/meta")
-  .then((r) => r.json())
+  .then((r) => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  })
   .then((meta) => {
     const [w, s, e, n] = meta.mushBounds;
     map.fitBounds([[s, w], [n, e]], { padding: [40, 40] });
     statusEl.textContent = "Připraveno — vyberte jednu nebo více hub.";
+    setupProbabilityOverlay(meta);
   })
   .catch((err) => {
     statusEl.textContent = "Nepodařilo se načíst metadata.";

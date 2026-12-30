@@ -26,7 +26,7 @@ Users can register, save places, and keep a private harvest log per place.
 | `app.py` | Flask app creation, env config, security headers, global error handlers, data-freshness auto-rebuild thread, routes `/`, `/api/meta`, `/api/status`, `/api/rebuild`, `/data/<filename>`. Registers `auth` and `places` blueprints. |
 | `extensions.py` | Shared `db`, `migrate`, `login_manager`, `csrf`, `limiter`; `init_extensions(app)` also enables SQLite WAL mode. |
 | `config.py` | Pipeline constants: external URLs (ČHMÚ, Lesy ČR WMTS), map bounds, class colors/labels, filesystem paths, JTSK:5514 grid constants, classification thresholds. |
-| `classify.py` | `nearest_class()` pixel classification, `fetch_mushroom()` (local PNG or CHMI API), blank-tile checks. |
+| `classify.py` | `nearest_class()` pixel classification, `classify_mushroom()` (alpha as NODATA), `fetch_mushroom()` (source chosen by `PROBABILITY_SOURCE`), blank-tile checks. |
 | `tiles.py` | Thread-local HTTP sessions, WMTS tile download with retries, disk tile cache (`.npy` classified / `.png` raw), `load_cached_tile()`. |
 | `pipeline.py` | Full build pipeline (`run_build()`), shared `BUILD_STATUS` + `_status_lock`. |
 | `build.py` | Thin CLI wrapper around `pipeline.run_build` (`python build.py`); re-exports names for `app.py`. |
@@ -46,8 +46,10 @@ Users can register, save places, and keep a private harvest log per place.
 
 ## Build Pipeline (`pipeline.py`)
 
-1. Load mushroom raster from `probability.png` if present, else fetch from
-   `CHMI_URL` (base64 PNG). Classify pixels to nearest of 5 `MUSH_COLORS` (0–4).
+1. Load mushroom raster from the source selected by `PROBABILITY_SOURCE`:
+   `chmi` (default) fetches from `CHMI_URL` (base64 PNG), `local` reads
+   `probability.png`. There is no fallback between sources. Classify pixels to
+   nearest of 5 `MUSH_COLORS` (0–4), treating alpha-zero pixels as NODATA.
 2. Keep pixels in classes `{3, 4}` (`MUSH_HIGH_CLASSES`), map them to EPSG:5514,
    group them by WMTS tile, and clamp to valid matrix-9 tile range.
 3. Load tiles from `data/cache/<col>_<row>.npy` or download from WMTS (PNG),
@@ -55,7 +57,10 @@ Users can register, save places, and keep a private harvest log per place.
    into the mushroom-resolution `dst` grid.
 4. For each age 0–7: polygonize pixels where `dst == age` and write
    `data/age_<age>.geojson` (properties: `age`, `ageLabel`, `mushClass`,
-   `mushLabel`); also write `data/meta.json` and update `BUILD_STATUS`.
+   `mushLabel`); save the active probability PNG to `data/probability.png`;
+   also write `data/meta.json` (including `probabilitySource`) and update
+   `BUILD_STATUS`. Cached data whose `probabilitySource` differs from the
+   configured source is treated as stale and rebuilt.
 5. `app.py` starts `run_build()` in a background thread when `data/meta.json`
    is missing or older than 24h (once per request if stale, guarded by a lock),
    and exposes status via `/api/status`. Build errors are logged server-side;
@@ -137,6 +142,7 @@ Routes summary:
 |----------|-------|
 | `SECRET_KEY` | **Required**, min 32 chars; app refuses to start without it. Also required for `flask` CLI commands/tests. |
 | `DATABASE_URL` | Optional; default `sqlite:///instance/houby.sqlite`. |
+| `PROBABILITY_SOURCE` | `chmi` (default, CHMI API) or `local` (`probability.png`); invalid values fail fast at startup. Builds save active PNG to `data/probability.png` and record `probabilitySource` in `meta.json`; source mismatch triggers rebuild. |
 | `SESSION_COOKIE_SECURE` | Default `true`; set `false` only for local HTTP dev. |
 | `TRUSTED_PROXY_HOPS` | Default `0`; enables `ProxyFix` only when set. Do not trust `X-Forwarded-*` otherwise. |
 | `RATELIMIT_STORAGE_URI` | Default `memory://`; use shared store for multiple workers. |
@@ -178,8 +184,14 @@ migration-on-start behavior working. Do not hand-edit SQLite schema only.
 - Keep JSON parsing defensive (`request.get_json(silent=True)` + `isinstance(dict)`)
   — malformed payloads must return 400, never 500 (see tests).
 - Pipeline outputs feed the frontend directly: `data/meta.json` (`mushBounds`,
-  `ages`, `timeLabel`) and `data/age_<id>.geojson` (`ageLabel`, `mushClass`,
-  `mushLabel`) are consumed by `static/app.js`. Keep these shapes stable.
+  `ages`, `timeLabel`, `probabilitySource`), `data/probability.png` (raw raster
+  overlay), and `data/age_<id>.geojson` (`ageLabel`, `mushClass`, `mushLabel`)
+  are consumed by `static/app.js`. Keep these shapes stable.
+- The frontend has no source-switching UI: the map's "Pravděpodobnost" control
+  toggles the configured source's raster overlay (hidden by default, drawn
+  beneath age polygons), and its separate opacity slider appears only while
+  the overlay is active. The overlay toggle is omitted if meta or the snapshot
+  image is unavailable.
 - `build.py` re-exports `run_build`, `BUILD_STATUS`, `_status_lock`; `app.py`
   uses `import build as build_mod`. Keep those names available.
 - Security audit history lives in `security/`; summary in

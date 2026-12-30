@@ -3,9 +3,12 @@
 Run with:
     SECRET_KEY=... python -m unittest discover -s tests -v
 """
+import json
 import os
 import tempfile
+import time
 import unittest
+from unittest import mock
 
 _TMP = tempfile.mkdtemp(prefix="houby-tests-")
 os.environ.setdefault("SECRET_KEY", "a" * 64)
@@ -247,6 +250,29 @@ class SecurityTestCase(unittest.TestCase):
             self.assertTrue(user.password_hash.startswith("scrypt:"))
             self.assertTrue(user.check_password("correct-horse-battery"))
             self.assertFalse(user.check_password("wrong-password"))
+
+    # --- Probability data freshness ---
+    def test_data_fresh_requires_matching_probability_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            meta_path = os.path.join(tmp, "meta.json")
+            with mock.patch.object(app_module, "DATA_DIR", tmp):
+                with open(meta_path, "w") as f:
+                    json.dump({"probabilitySource": app_module.PROBABILITY_SOURCE}, f)
+                self.assertTrue(app_module._data_fresh())
+
+                with open(meta_path, "w") as f:
+                    json.dump({"probabilitySource": "other"}, f)
+                self.assertFalse(app_module._data_fresh())
+
+                with open(meta_path, "w") as f:
+                    json.dump({"timeLabel": "legacy"}, f)
+                self.assertFalse(app_module._data_fresh())
+
+                with open(meta_path, "w") as f:
+                    json.dump({"probabilitySource": app_module.PROBABILITY_SOURCE}, f)
+                old = time.time() - app_module.STALE_SECONDS - 1
+                os.utime(meta_path, (old, old))
+                self.assertFalse(app_module._data_fresh())
 
     # --- Build status sanitization ---
     def test_build_error_status_is_generic(self):
